@@ -40,6 +40,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DiscordRPC.h"
 #include "FileSystem.h"
 
 #include "MainWindow.h"
@@ -106,6 +107,7 @@
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
+#include "ui/dialogs/VersionStatsDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -1422,6 +1424,12 @@ void MainWindow::on_actionSettings_triggered()
     APPLICATION->ShowGlobalSettings(this, "global-settings");
 }
 
+void MainWindow::on_actionVersionStats_triggered()
+{
+    VersionStatsDialog dialog(this);
+    dialog.exec();
+}
+
 void MainWindow::globalSettingsClosed()
 {
     proxymodel->invalidate();
@@ -1682,6 +1690,15 @@ void MainWindow::changeEvent(QEvent* event)
         retranslateUi();
     }
     QMainWindow::changeEvent(event);
+}
+
+void MainWindow::showEvent(QShowEvent* event)
+{
+    QMainWindow::showEvent(event);
+    // AeroMC: while the main window is visible we are in the main menu
+    if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
+        rpc->start();
+    }
 }
 
 void MainWindow::instanceActivated(QModelIndex index)

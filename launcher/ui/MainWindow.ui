@@ -175,6 +175,7 @@
     <addaction name="actionToggleStatusBar"/>
     <addaction name="actionLockToolbars"/>
     <addaction name="separator"/>
+    <addaction name="actionVersionStats"/>
    </widget>
    <widget class="QMenu" name="foldersMenu">
     <property name="title">
@@ -269,6 +270,14 @@
    </property>
    <property name="text">
     <string>Lock Toolbars</string>
+   </property>
+  </action>
+  <action name="actionVersionStats">
+   <property name="text">
+    <string>Version Statistics</string>
+   </property>
+   <property name="toolTip">
+    <string>Shows total play time for every Minecraft version</string>
    </property>
   </action>
   <action name="actionUndoTrashInstance">

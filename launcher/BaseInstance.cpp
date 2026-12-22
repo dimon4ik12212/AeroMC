@@ -50,6 +50,7 @@
 #include "icons/IconList.h"
 #include "launch/LaunchTask.h"
 #include "settings/Setting.h"
+#include "VersionPlaytimeManager.h"
 
 #include "BuildConfig.h"
 #include "Commandline.h"
@@ -346,6 +347,11 @@ void BaseInstance::setMinecraftRunning(bool running)
         qint64 current = settings()->get("totalTimePlayed").toLongLong();
         settings()->set("totalTimePlayed", current + secondsPlayed);
         settings()->set("lastTimePlayed", secondsPlayed);
+
+        // AeroMC: the time is also summed per Minecraft version, so it survives instance deletion
+        if (auto* app = APPLICATION_DYN; app != nullptr && app->versionPlaytimeManager() != nullptr) {
+            app->versionPlaytimeManager()->recordSession(this, secondsPlayed);
+        }
 
         emit propertiesChanged();
     }

@@ -23,6 +23,8 @@ struct AuthSession {
     QString uuid;
     // 'msa' or 'offline', depending on account type
     QString user_type;
+    // AeroMC: path of the authlib-injector jar for accounts that need it (Ely.by), empty otherwise
+    QString authlibInjectorJar;
     // the actual launch mode for this session
     LaunchMode launchMode;
 };

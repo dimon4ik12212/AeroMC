@@ -213,6 +213,8 @@ set(MINECRAFT_SOURCES
     minecraft/auth/AuthFlow.cpp
     minecraft/auth/AuthFlow.h
 
+    minecraft/auth/steps/ElybyAuthStep.cpp
+    minecraft/auth/steps/ElybyAuthStep.h
     minecraft/auth/steps/EntitlementsStep.cpp
     minecraft/auth/steps/EntitlementsStep.h
     minecraft/auth/steps/GetSkinStep.cpp
@@ -775,6 +777,12 @@ SET(LAUNCHER_SOURCES
     DataMigrationTask.cpp
     ApplicationMessage.h
     ApplicationMessage.cpp
+    DiscordRPC.h
+    DiscordRPC.cpp
+    VersionPlaytimeManager.h
+    VersionPlaytimeManager.cpp
+    AuthlibInjector.h
+    AuthlibInjector.cpp
     SysInfo.h
     SysInfo.cpp
     HardwareInfo.cpp
@@ -844,6 +852,8 @@ SET(LAUNCHER_SOURCES
     ui/setupwizard/LoginWizardPage.h
 
     # GUI - themes
+    ui/themes/AeroMCDarkTheme.cpp
+    ui/themes/AeroMCDarkTheme.h
     ui/themes/FusionTheme.cpp
     ui/themes/FusionTheme.h
     ui/themes/BrightTheme.cpp
@@ -1039,6 +1049,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CreateShortcutDialog.h
     ui/dialogs/CustomMessageBox.cpp
     ui/dialogs/CustomMessageBox.h
+    ui/dialogs/ElybyLoginDialog.cpp
+    ui/dialogs/ElybyLoginDialog.h
     ui/dialogs/ExportInstanceDialog.cpp
     ui/dialogs/ExportInstanceDialog.h
     ui/dialogs/ExportPackDialog.cpp
@@ -1067,6 +1079,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ReviewMessageBox.h
     ui/dialogs/VersionSelectDialog.cpp
     ui/dialogs/VersionSelectDialog.h
+    ui/dialogs/VersionStatsDialog.cpp
+    ui/dialogs/VersionStatsDialog.h
     ui/dialogs/ResourceDownloadDialog.cpp
     ui/dialogs/ResourceDownloadDialog.h
     ui/dialogs/ScrollMessageBox.cpp

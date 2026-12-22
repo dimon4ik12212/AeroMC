@@ -182,6 +182,19 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="discordPresenceCheckBox">
+            <property name="toolTip">
+             <string>Shows what you are doing in AeroMC on your Discord profile (Rich Presence). The status is cleared when Discord or the launcher is closed.</string>
+            </property>
+            <property name="text">
+             <string>&amp;Show status in Discord (Discord RPC)</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

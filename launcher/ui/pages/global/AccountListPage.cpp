@@ -46,7 +46,9 @@
 
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/ElybyLoginDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
+#include "ui/dialogs/ProgressDialog.h"
 
 #include "Application.h"
 
@@ -55,7 +57,7 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     ui->setupUi(this);
     ui->listView->setEmptyString(
         tr("Welcome!\n"
-           "If you're new here, you can select the \"Add Microsoft\" button to link your Microsoft account."));
+           "You can add a Microsoft account that owns Minecraft, a local offline profile or an Ely.by account."));
     ui->listView->setEmptyMode(VersionListView::String);
     ui->listView->setContextMenuPolicy(Qt::CustomContextMenu);
 
@@ -140,14 +142,7 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    if (!m_accounts->anyAccountIsValid()) {
-        QMessageBox::warning(this, tr("Error"),
-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
-                                "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
-        return;
-    }
-
+    // AeroMC: offline profiles are allowed on their own, without any Microsoft account
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {
         return;
@@ -159,6 +154,32 @@ void AccountListPage::on_actionAddOffline_triggered()
         if (m_accounts->count() == 1) {
             m_accounts->setDefaultAccount(account);
         }
+    }
+}
+
+void AccountListPage::on_actionAddElyby_triggered()
+{
+    ElybyLoginDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const MinecraftAccountPtr account = MinecraftAccount::createBlankElyby();
+    account->accountData()->elybyLogin = dialog.login();
+    account->accountData()->elybyPassword = dialog.password();
+
+    // log in right away so a wrong password is reported before the account is stored
+    auto task = account->login();
+    ProgressDialog progDialog(this);
+    progDialog.execWithTask(task.get());
+    if (task->getState() != Task::State::Succeeded) {
+        CustomMessageBox::selectable(this, tr("Ely.by login failed"), account->lastError(), QMessageBox::Warning)->exec();
+        return;
+    }
+
+    m_accounts->addAccount(account);
+    if (m_accounts->count() == 1) {
+        m_accounts->setDefaultAccount(account);
     }
 }
 
@@ -209,6 +230,7 @@ void AccountListPage::updateButtonStates()
     bool hasSelection = !selection.empty();
     bool accountIsReady = false;
     bool accountIsOnline = false;
+    bool accountIsMSA = false;
     bool accountCanMoveUp = false;
     bool accountCanMoveDown = false;
     if (hasSelection) {
@@ -216,6 +238,8 @@ void AccountListPage::updateButtonStates()
         MinecraftAccountPtr account = selected.data(AccountList::PointerRole).value<MinecraftAccountPtr>();
         accountIsReady = !account->isActive();
         accountIsOnline = account->accountType() != AccountType::Offline;
+        // skins are only managed by the launcher for Microsoft accounts, Ely.by has its own website
+        accountIsMSA = account->accountType() == AccountType::MSA;
 
         accountCanMoveUp = selected.row() > 0;
         int indexOfLast = m_accounts->count() - 1;
@@ -223,7 +247,7 @@ void AccountListPage::updateButtonStates()
     }
     ui->actionRemove->setEnabled(accountIsReady);
     ui->actionSetDefault->setEnabled(accountIsReady);
-    ui->actionManageSkins->setEnabled(accountIsReady && accountIsOnline);
+    ui->actionManageSkins->setEnabled(accountIsReady && accountIsMSA);
     ui->actionRefresh->setEnabled(accountIsReady && accountIsOnline);
 
     if (m_accounts->defaultAccount().get() == nullptr) {

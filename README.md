@@ -7,9 +7,15 @@
 </p>
 
 <p align="center">
-  Prism Launcher is a custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once.<br />
-  <br />This is a <b>fork</b> of the MultiMC Launcher and is <b>not</b> endorsed by it.
+  <b>AeroMC</b> — неофициальный кастомный форк <a href="https://prismlauncher.org">Prism Launcher</a>.<br />
+  Он <b>не связан</b> с проектом Prism Launcher и <b>не одобряется</b> им.<br />
+  <br />AeroMC — это кастомный лаунчер для Minecraft, который позволяет легко управлять несколькими установками Minecraft одновременно.<br />
+  <br />Это также <b>форк</b> лаунчера MultiMC и <b>не одобряется</b> им.
 </p>
+
+> ⚠️ **AeroMC is an unofficial custom fork of Prism Launcher.** It is not affiliated with,
+> endorsed by, or connected to the Prism Launcher project (<https://prismlauncher.org>).
+> All trademarks and original branding belong to their respective owners.
 
 ## Installation
 

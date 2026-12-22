@@ -334,6 +334,9 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                         case AccountType::Offline: {
                             return tr("Offline", "Account type");
                         }
+                        case AccountType::Elyby: {
+                            return tr("Ely.by", "Account type");
+                        }
                     }
                     return tr("Unknown", "Account type");
                 }
@@ -376,7 +379,7 @@ QVariant AccountList::headerData(int section, [[maybe_unused]] Qt::Orientation o
                 case ProfileNameColumn:
                     return tr("Minecraft username associated with the account.");
                 case TypeColumn:
-                    return tr("Type of the account (MSA or Offline)");
+                    return tr("Type of the account (MSA, Offline or Ely.by)");
                 case StatusColumn:
                     return tr("Current status of the account.");
                 default:
@@ -572,7 +575,9 @@ void AccountList::setListFilePath(QString path, bool autosave)
 bool AccountList::anyAccountIsValid()
 {
     for (auto account : m_accounts) {
-        if (account->ownsMinecraft()) {
+        // AeroMC: offline and Ely.by profiles are usable without any Microsoft account
+        if (account->ownsMinecraft() || account->accountType() == AccountType::Offline ||
+            account->accountType() == AccountType::Elyby) {
             return true;
         }
     }

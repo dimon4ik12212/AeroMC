@@ -80,6 +80,7 @@ class InstanceWindow : public QMainWindow, public BasePageContainer {
    protected:
     bool event(QEvent* event) override;
     void closeEvent(QCloseEvent*) override;
+    void showEvent(QShowEvent* event) override;
 
    private:
     void updateButtons();

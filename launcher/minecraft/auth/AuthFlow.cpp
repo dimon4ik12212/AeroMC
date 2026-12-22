@@ -4,6 +4,7 @@
 
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/steps/EntitlementsStep.h"
+#include "minecraft/auth/steps/ElybyAuthStep.h"
 #include "minecraft/auth/steps/GetSkinStep.h"
 #include "minecraft/auth/steps/LauncherLoginStep.h"
 #include "minecraft/auth/steps/MSADeviceCodeStep.h"
@@ -36,6 +37,9 @@ AuthFlow::AuthFlow(AccountData* data, Action action) : Task(), m_data(data)
         m_steps.append(makeShared<EntitlementsStep>(m_data));
         m_steps.append(makeShared<MinecraftProfileStep>(m_data));
         m_steps.append(makeShared<GetSkinStep>(m_data));
+    } else if (data->type == AccountType::Elyby) {
+        // AeroMC: Ely.by uses its own Yggdrasil compatible API, handled in a single step
+        m_steps.append(makeShared<ElybyAuthStep>(m_data, action == Action::Refresh));
     }
     changeState(AccountTaskState::STATE_CREATED);
 }

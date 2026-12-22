@@ -291,6 +291,8 @@ bool AccountData::resumeStateFromV3(QJsonObject data)
         type = AccountType::MSA;
     } else if (typeS == "Offline") {
         type = AccountType::Offline;
+    } else if (typeS == "Elyby") {
+        type = AccountType::Elyby;
     } else {
         qWarning() << "Failed to parse account data: type is not recognized.";
         return false;
@@ -335,6 +337,9 @@ QJsonObject AccountData::saveState() const
         tokenToJSONV3(output, mojangservicesToken, "xrp-mc");
     } else if (type == AccountType::Offline) {
         output["type"] = "Offline";
+    } else if (type == AccountType::Elyby) {
+        // AeroMC: the tokens and the profile below are saved for Ely.by accounts as well
+        output["type"] = "Elyby";
     }
 
     tokenToJSONV3(output, yggdrasilToken, "ygg");

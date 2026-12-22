@@ -73,6 +73,7 @@ class MainWindow : public QMainWindow {
     bool eventFilter(QObject* obj, QEvent* ev) override;
     void closeEvent(QCloseEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
     void checkInstancePathForProblems();
 
@@ -133,6 +134,8 @@ class MainWindow : public QMainWindow {
     void checkForUpdates();
 
     void on_actionSettings_triggered();
+
+    void on_actionVersionStats_triggered();
 
     void on_actionManageSkins_triggered();
 

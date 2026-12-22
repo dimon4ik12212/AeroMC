@@ -36,13 +36,17 @@
 
 #include "LaunchController.h"
 #include "Application.h"
+#include "AuthlibInjector.h"
+#include "DiscordRPC.h"
 #include "launch/steps/PrintServers.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
 
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/ElybyLoginDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/ProfileSelectDialog.h"
 #include "ui/dialogs/ProfileSetupDialog.h"
@@ -96,8 +100,8 @@ void LaunchController::decideAccount()
     if (!accounts->anyAccountIsValid()) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
-                                                  tr("In order to play Minecraft, you must have at least one Microsoft "
-                                                     "account which owns Minecraft logged in. "
+                                                  tr("In order to play Minecraft, you must have at least one account: a Microsoft "
+                                                     "account which owns Minecraft, an offline profile or an Ely.by account. "
                                                      "Would you like to open the account manager to add an account now?"),
                                                   QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
                          ->exec();
@@ -152,6 +156,11 @@ LaunchDecision LaunchController::decideLaunchMode()
     }
 
     if (!accountToCheck) {
+        // AeroMC: offline and Ely.by profiles are played without any Microsoft account
+        if (m_accountToUse->accountType() != AccountType::MSA) {
+            m_actualLaunchMode = LaunchMode::Normal;
+            return LaunchDecision::Continue;
+        }
         m_actualLaunchMode = LaunchMode::Demo;
         return LaunchDecision::Continue;
     }
@@ -309,7 +318,8 @@ void LaunchController::login()
     m_session->launchMode = m_actualLaunchMode;
     m_accountToUse->fillSession(m_session);
 
-    if (m_accountToUse->accountType() != AccountType::Offline) {
+    // AeroMC: Ely.by profiles already have their profile and are authenticated by authlib-injector
+    if (m_accountToUse->accountType() != AccountType::Offline && m_accountToUse->accountType() != AccountType::Elyby) {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
             // Now handle setting up a profile name here...
             if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
@@ -360,6 +370,21 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
                 }
                 return true;
             }
+        } else if (account->accountType() == AccountType::Elyby) {
+            // AeroMC: ask for the Ely.by credentials again and log in with them
+            ElybyLoginDialog dialog(m_parentWidget);
+            dialog.setLogin(account->accountData()->elybyLogin);
+            if (dialog.exec() == QDialog::Accepted) {
+                account->accountData()->elybyLogin = dialog.login();
+                account->accountData()->elybyPassword = dialog.password();
+
+                auto task = account->login();
+                ProgressDialog progDialog(m_parentWidget);
+                progDialog.execWithTask(task.get());
+                if (task->getState() == Task::State::Succeeded) {
+                    return true;
+                }
+            }
         }
     }
 
@@ -375,6 +400,19 @@ void LaunchController::launchInstance()
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
         return;
+    }
+
+    // AeroMC: Ely.by is authorized by authlib-injector, which has to be there before the first launch
+    if (!m_session->authlibInjectorJar.isEmpty() && !AuthlibInjector::isDownloaded()) {
+        auto download = AuthlibInjector::createDownloadTask();
+        ProgressDialog progDialog(m_parentWidget);
+        progDialog.execWithTask(download.get());
+        if (download->getState() != Task::State::Succeeded) {
+            const QString reason = tr("Could not download authlib-injector.jar. It is required to play with an Ely.by account.");
+            QMessageBox::critical(m_parentWidget, tr("Error!"), reason);
+            emitFailed(reason);
+            return;
+        }
     }
 
     m_launcher = m_instance->createLaunchTask(m_session, m_targetToJoin);
@@ -419,6 +457,13 @@ void LaunchController::launchInstance()
 
 void LaunchController::readyForLaunch()
 {
+    // AeroMC: the game process is up, publish what is being played
+    if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr && m_instance != nullptr) {
+        const auto* profile = m_instance->getPackProfile();
+        const QString gameVersion = profile != nullptr ? profile->getComponentVersion(QStringLiteral("net.minecraft")) : QString();
+        rpc->setGameStatus(m_instance->name(), gameVersion);
+    }
+
     if (!m_profiler) {
         m_launcher->proceed();
         return;
@@ -467,11 +512,19 @@ void LaunchController::readyForLaunch()
 
 void LaunchController::onSucceeded()
 {
+    // AeroMC: the game has exited, back to the menu
+    if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
+        rpc->setMenuStatus();
+    }
     emitSucceeded();
 }
 
 void LaunchController::onFailed(QString reason)
 {
+    // AeroMC: nothing is running anymore
+    if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
+        rpc->setMenuStatus();
+    }
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }

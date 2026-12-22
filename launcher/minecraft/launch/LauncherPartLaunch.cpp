@@ -93,6 +93,11 @@ void LauncherPartLaunch::executeTask()
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
     QStringList args = instance->javaArguments();
+
+    // AeroMC: Ely.by profiles are authorized by authlib-injector instead of Mojang services
+    if (m_session && !m_session->authlibInjectorJar.isEmpty()) {
+        args << "-javaagent:" + m_session->authlibInjectorJar + "=ely.by";
+    }
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 

@@ -50,6 +50,7 @@
 
 #include <QPainter>
 
+#include "AuthlibInjector.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AuthFlow.h"
 
@@ -86,6 +87,15 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
     account->data.minecraftProfile.id = uuidFromUsername(username).toString(QUuid::Id128);
     account->data.minecraftProfile.name = username;
     account->data.minecraftProfile.validity = Validity::Certain;
+    return account;
+}
+
+MinecraftAccountPtr MinecraftAccount::createBlankElyby()
+{
+    auto account = makeShared<MinecraftAccount>();
+    account->data.type = AccountType::Elyby;
+    // the client token identifies the launcher towards Ely.by and is kept for later refreshes
+    account->data.yggdrasilToken.extra["clientToken"] = QUuid::createUuid().toString(QUuid::Id128);
     return account;
 }
 
@@ -255,6 +265,11 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {
         session->session = "-";
+    }
+
+    // AeroMC: Ely.by is authenticated by authlib-injector, which needs the jar as a java agent
+    if (data.type == AccountType::Elyby) {
+        session->authlibInjectorJar = AuthlibInjector::jarPath();
     }
 }
 

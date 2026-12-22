@@ -289,6 +289,9 @@ void LauncherPage::applySettings()
 
     s->set("EditInstanceOnDoubleClick", ui->editInstanceOnDoubleClick->isChecked());
 
+    // AeroMC: Discord Rich Presence
+    s->set("DiscordPresence", ui->discordPresenceCheckBox->isChecked());
+
     // Mods
     s->set("ModMetadataDisabled", !ui->metadataEnableBtn->isChecked());
     s->set("ModDependenciesDisabled", !ui->dependenciesEnableBtn->isChecked());
@@ -353,6 +356,9 @@ void LauncherPage::loadSettings()
     }
 
     ui->editInstanceOnDoubleClick->setChecked(s->get("EditInstanceOnDoubleClick").toBool());
+
+    // AeroMC: Discord Rich Presence
+    ui->discordPresenceCheckBox->setChecked(s->get("DiscordPresence").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();
     ui->askToRenameDirBtn->setChecked(renamingMode == "AskEverytime");

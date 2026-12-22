@@ -26,6 +26,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include "Result.h"
+#include "ui/themes/AeroMCDarkTheme.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
@@ -100,6 +101,7 @@ void ThemeManager::initializeThemes()
 
     // Initialize widget themes
     initializeWidgets();
+
 }
 
 void ThemeManager::initializeIcons()
@@ -143,6 +145,7 @@ void ThemeManager::initializeWidgets()
 {
     themeDebugLog() << "<> Initializing Widget Themes";
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<SystemTheme>(m_defaultStyle, m_defaultPalette, true));
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCDarkTheme>());
     auto darkThemeId = addTheme(std::make_unique<DarkTheme>());
     themeDebugLog() << "Loading Built-in Theme:" << darkThemeId;
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<BrightTheme>());

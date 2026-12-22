@@ -44,6 +44,7 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "DiscordRPC.h"
 #include "Json.h"
 #include "java/JavaInstallList.h"
 #include "net/PasteUpload.h"
@@ -53,6 +54,7 @@
 #include "ui/MainWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
+#include "VersionPlaytimeManager.h"
 
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
@@ -646,13 +648,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString());
+        // AeroMC: default to the built-in AeroMC Dark theme on first launch
+        m_settings->registerSetting("ApplicationTheme", QString("aeromc_dark"));
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
         m_settings->registerSetting("LastUsedGroupForNewInstance", QString());
 
         m_settings->registerSetting("MenuBarInsteadOfToolBar", false);
+
+        // AeroMC: Discord Rich Presence, published unless the user turns it off
+        m_settings->registerSetting("DiscordPresence", true);
 
         m_settings->registerSetting("NumberOfConcurrentTasks", 10);
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
@@ -933,6 +939,16 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Settings loaded.";
     }
 
+    // AeroMC: Discord Rich Presence client, published as soon as a window is shown
+    {
+        m_discordRPC = new DiscordRPC(this);
+        connect(this, &Application::globalSettingsApplied, this, [this]() { m_discordRPC->start(); });
+        qInfo() << "<> Discord RPC initialized.";
+    }
+
+    // AeroMC: play time is summed per Minecraft version, so it survives instance deletion
+    m_versionPlaytime = new VersionPlaytimeManager(this);
+
 #ifndef QT_NO_ACCESSIBILITY
     QAccessible::installFactory(groupViewAccessibleFactory);
 #endif /* !QT_NO_ACCESSIBILITY */
@@ -1061,6 +1077,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, this, [this]() {
+        if (m_discordRPC) {
+            m_discordRPC->stop();
+        }
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();

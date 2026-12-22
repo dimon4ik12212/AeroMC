@@ -87,6 +87,9 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createOffline(const QString& username);
 
+    //! AeroMC: an account on the Ely.by auth servers, logged in with a password
+    static MinecraftAccountPtr createBlankElyby();
+
     static MinecraftAccountPtr loadFromJsonV3(const QJsonObject& json);
 
     static QUuid uuidFromUsername(QString username);
@@ -128,6 +131,9 @@ class MinecraftAccount : public QObject, public Usable {
             } break;
             case AccountType::Offline: {
                 return "offline";
+            } break;
+            case AccountType::Elyby: {
+                return "elyby";
             } break;
             default: {
                 return "unknown";

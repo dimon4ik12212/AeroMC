@@ -36,12 +36,14 @@
 
 #include "InstanceWindow.h"
 #include "Application.h"
+#include "DiscordRPC.h"
 
 #include <QCloseEvent>
 #include <QHBoxLayout>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QTimer>
 
 #include "ui/widgets/PageContainer.h"
@@ -236,6 +238,15 @@ void InstanceWindow::closeEvent(QCloseEvent* event)
     // HACK: avoid double apply, since closing also causes a deactivate
     m_ignoreDeactivate = true;
     event->accept();
+}
+
+void InstanceWindow::showEvent(QShowEvent* event)
+{
+    QMainWindow::showEvent(event);
+    // AeroMC: with no game running the launcher is in the main menu
+    if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
+        rpc->start();
+    }
 }
 
 bool InstanceWindow::saveAll()

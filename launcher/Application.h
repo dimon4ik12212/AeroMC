@@ -76,6 +76,8 @@ class BaseInstance;
 class MinecraftInstance;
 
 class LogModel;
+class DiscordRPC;
+class VersionPlaytimeManager;
 
 struct MinecraftTarget;
 class MinecraftAccount;
@@ -196,6 +198,11 @@ class Application : public QApplication {
 
     static QUrl normalizeImportUrl(const QString& url);
 
+    /** Discord Rich Presence client, may be used to publish what the launcher is doing */
+    DiscordRPC* discordRPC() const { return m_discordRPC; }
+    /** Per Minecraft version play time totals, kept outside of instances. */
+    VersionPlaytimeManager* versionPlaytimeManager() const { return m_versionPlaytime; }
+
    signals:
     void updateAllowedChanged(bool status);
     void globalSettingsAboutToOpen();
@@ -281,6 +288,10 @@ class Application : public QApplication {
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
+
+    // Discord Rich Presence client
+    DiscordRPC* m_discordRPC = nullptr;
+    VersionPlaytimeManager* m_versionPlaytime = nullptr;
 
    public:
     QString m_detectedGLFWPath;
