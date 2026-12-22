@@ -102,8 +102,11 @@ void ElybyAuthStep::onRequestDone(QByteArray* response)
     }
 
     QJsonObject profile = reply.value("selectedProfile").toObject();
-    if (profile.isEmpty()) {
-        profile = reply.value("availableProfiles").toArray().value(0).toObject();
+        if (profile.isEmpty()) {
+            const auto profiles = reply.value("availableProfiles").toArray();
+        if (!profiles.isEmpty()) {
+            profile = profiles.first().toObject();
+        }
     }
     const QString profileId = profile.value("id").toString();
     const QString profileName = profile.value("name").toString();
@@ -111,6 +114,7 @@ void ElybyAuthStep::onRequestDone(QByteArray* response)
         emit finished(AccountTaskState::STATE_FAILED_HARD, tr("The Ely.by account has no Minecraft profile."));
         return;
     }
+
 
     m_data->yggdrasilToken.token = accessToken;
     if (const QString clientToken = reply.value("clientToken").toString(); !clientToken.isEmpty()) {
