@@ -7,9 +7,9 @@
 </p>
 
 <p align="center">
-  <b>AeroMC</b> — неофициальный кастомный форк <a href="https://prismlauncher.org">Prism Launcher</a>.<br />
+  <b>AeroMC</b> - неофициальный кастомный форк <a href="https://prismlauncher.org">Prism Launcher</a>.<br />
   Он <b>не связан</b> с проектом Prism Launcher и <b>не одобряется</b> им.<br />
-  <br />AeroMC — это кастомный лаунчер для Minecraft, который позволяет легко управлять несколькими установками Minecraft одновременно.<br />
+  <br />AeroMC - это кастомный лаунчер для Minecraft, который позволяет легко управлять несколькими установками Minecraft одновременно.<br />
   <br />Это также <b>форк</b> лаунчера MultiMC и <b>не одобряется</b> им.
 </p>
 
