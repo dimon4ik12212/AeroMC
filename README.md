@@ -5,7 +5,7 @@
 <h1 align="center">AeroMC</h1>
 
 <p align="center">
-  <b>A lightweight, fast, and customizable Minecraft launcher focused on style, personalization, and high FPS.</b>
+  <b>A customizable Minecraft launcher focused on style, personalization, and high FPS.</b>
 </p>
 
 <p align="center">
