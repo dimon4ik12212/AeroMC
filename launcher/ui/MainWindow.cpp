@@ -114,6 +114,7 @@
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 #include "ui/widgets/EditableLabel.h"
+#include "ui/widgets/SnowfallOverlay.h"
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
@@ -315,6 +316,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         updateNewsLabel();
     }
 
+    // AeroMC: snowfall overlay (transparent, non-interactive)
+    {
+        m_snowfallOverlay = new SnowfallOverlay(this);
+        m_snowfallOverlay->setGeometry(rect());
+        m_snowfallOverlay->raise();
+        if (APPLICATION->settings()->get("SnowfallEffect").toBool()) {
+            m_snowfallOverlay->start();
+        }
+    }
+
     // Create the instance list widget
     {
         view = new InstanceView(ui->centralWidget);
@@ -500,6 +511,16 @@ QMenu* MainWindow::createPopupMenu()
 
     return filteredMenu;
 }
+
+void MainWindow::resizeEvent(QResizeEvent* event)
+{
+    QMainWindow::resizeEvent(event);
+    if (m_snowfallOverlay != nullptr) {
+        m_snowfallOverlay->setGeometry(rect());
+        m_snowfallOverlay->raise();
+    }
+}
+
 void MainWindow::setStatusBarVisibility(bool state)
 {
     statusBar()->setVisible(state);
@@ -1439,6 +1460,21 @@ void MainWindow::globalSettingsClosed()
     updateThemeMenu();
     updateStatusCenter();
     updateCatState();
+
+    // AeroMC: apply snowfall effect setting live
+    if (m_snowfallOverlay != nullptr) {
+        if (APPLICATION->settings()->get("SnowfallEffect").toBool()) {
+            m_snowfallOverlay->start();
+        } else {
+            m_snowfallOverlay->stop();
+        }
+        m_snowfallOverlay->raise();
+    }
+
+    // AeroMC: reload the custom main menu background
+    if (view != nullptr) {
+        view->reloadBackgroundImage();
+    }
     // This needs to be done to prevent UI elements disappearing in the event the config is changed
     // but Prism Launcher exits abnormally, causing the window state to never be saved:
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));

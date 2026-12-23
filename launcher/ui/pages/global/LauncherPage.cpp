@@ -292,6 +292,9 @@ void LauncherPage::applySettings()
     // AeroMC: Discord Rich Presence
     s->set("DiscordPresence", ui->discordPresenceCheckBox->isChecked());
 
+    // AeroMC: snowfall effect
+    s->set("SnowfallEffect", ui->snowfallEffectCheckBox->isChecked());
+
     // Mods
     s->set("ModMetadataDisabled", !ui->metadataEnableBtn->isChecked());
     s->set("ModDependenciesDisabled", !ui->dependenciesEnableBtn->isChecked());
@@ -359,6 +362,9 @@ void LauncherPage::loadSettings()
 
     // AeroMC: Discord Rich Presence
     ui->discordPresenceCheckBox->setChecked(s->get("DiscordPresence").toBool());
+
+    // AeroMC: snowfall effect
+    ui->snowfallEffectCheckBox->setChecked(s->get("SnowfallEffect").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();
     ui->askToRenameDirBtn->setChecked(renamingMode == "AskEverytime");

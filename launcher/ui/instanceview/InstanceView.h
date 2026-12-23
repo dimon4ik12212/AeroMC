@@ -38,6 +38,7 @@
 #include <QCache>
 #include <QLineEdit>
 #include <QListView>
+#include <QPixmap>
 #include <QScrollBar>
 #include <functional>
 #include "VisualGroup.h"
@@ -130,6 +131,11 @@ class InstanceView : public QAbstractItemView {
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;
     CatPainter* m_cat = nullptr;
+
+    // AeroMC: custom main menu background
+    QPixmap m_backgroundImage;
+    int m_backgroundOpacity = 100;
+    void reloadBackgroundImage();
 
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;

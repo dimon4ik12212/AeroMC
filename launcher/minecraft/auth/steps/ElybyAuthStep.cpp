@@ -15,8 +15,9 @@
 
 namespace {
 // The Ely.by API follows the Yggdrasil API used by authlib-injector, see https://docs.ely.by/
-const char* s_authenticateUrl = "https://ely.by/api/auth/authenticate";
-const char* s_refreshUrl = "https://ely.by/api/auth/refresh";
+// AeroMC: official Ely.by Yggdrasil authentication server
+const char* s_authenticateUrl = "https://authserver.ely.by/auth/authenticate";
+const char* s_refreshUrl = "https://authserver.ely.by/auth/refresh";
 }  // namespace
 
 ElybyAuthStep::ElybyAuthStep(AccountData* data, bool refresh) : AuthStep(data), m_refresh(refresh) {}
@@ -102,8 +103,8 @@ void ElybyAuthStep::onRequestDone(QByteArray* response)
     }
 
     QJsonObject profile = reply.value("selectedProfile").toObject();
-        if (profile.isEmpty()) {
-            const auto profiles = reply.value("availableProfiles").toArray();
+    if (profile.isEmpty()) {
+        const auto profiles = reply.value("availableProfiles").toArray();
         if (!profiles.isEmpty()) {
             profile = profiles.first().toObject();
         }
@@ -114,7 +115,6 @@ void ElybyAuthStep::onRequestDone(QByteArray* response)
         emit finished(AccountTaskState::STATE_FAILED_HARD, tr("The Ely.by account has no Minecraft profile."));
         return;
     }
-
 
     m_data->yggdrasilToken.token = accessToken;
     if (const QString clientToken = reply.value("clientToken").toString(); !clientToken.isEmpty()) {

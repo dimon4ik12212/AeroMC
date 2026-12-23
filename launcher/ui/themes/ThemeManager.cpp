@@ -27,6 +27,10 @@
 #include <QStyleFactory>
 #include "Result.h"
 #include "ui/themes/AeroMCDarkTheme.h"
+#include "ui/themes/AeroMCEmeraldTheme.h"
+#include "ui/themes/AeroMCAmethystTheme.h"
+#include "ui/themes/AeroMCCrimsonTheme.h"
+#include "ui/themes/AeroMCOLEDTheme.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
@@ -146,6 +150,10 @@ void ThemeManager::initializeWidgets()
     themeDebugLog() << "<> Initializing Widget Themes";
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<SystemTheme>(m_defaultStyle, m_defaultPalette, true));
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCDarkTheme>());
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCEmeraldTheme>());
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCAmethystTheme>());
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCCrimsonTheme>());
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCOLEDTheme>());
     auto darkThemeId = addTheme(std::make_unique<DarkTheme>());
     themeDebugLog() << "Loading Built-in Theme:" << darkThemeId;
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<BrightTheme>());
@@ -322,7 +330,8 @@ void ThemeManager::initializeCatPacks()
     QList<std::pair<QString, QString>> defaultCats{ { "kitteh", QObject::tr("Background Cat (from MultiMC)") },
                                                     { "rory", QObject::tr("Rory ID 11 (drawn by Ashtaka)") },
                                                     { "rory-flat", QObject::tr("Rory ID 11 (flat edition, drawn by Ashtaka)") },
-                                                    { "teawie", QObject::tr("Teawie (drawn by SympathyTea)") } };
+                                                    { "teawie", QObject::tr("Teawie (drawn by SympathyTea)") },
+                                                    { "maxwell", QObject::tr("Maxwell (animated)") } };
     for (const auto& [id, name] : defaultCats) {
         addCatPack(std::unique_ptr<CatPack>(new BasicCatPack(id, name)));
     }

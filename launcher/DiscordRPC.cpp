@@ -286,26 +286,27 @@ void DiscordRPC::onReadyRead()
 
     const auto byteAt = [this](int index) { return static_cast<quint8>(m_readBuffer.at(index)); };
 
-    // every frame is [length: u32 little endian][opcode: u8][json payload]
-    while (m_readBuffer.size() >= 5) {
-        const quint32 length = static_cast<quint32>(byteAt(0)) | (static_cast<quint32>(byteAt(1)) << 8) |
+    // every frame is [opcode: u32 LE][length: u32 LE][json payload]
+    while (m_readBuffer.size() >= 8) {
+        const quint32 opcode = static_cast<quint32>(byteAt(0)) | (static_cast<quint32>(byteAt(1)) << 8) |
                                (static_cast<quint32>(byteAt(2)) << 16) | (static_cast<quint32>(byteAt(3)) << 24);
-        if (length < 1 || length > s_maxFrameSize) {
+        const quint32 length = static_cast<quint32>(byteAt(4)) | (static_cast<quint32>(byteAt(5)) << 8) |
+                               (static_cast<quint32>(byteAt(6)) << 16) | (static_cast<quint32>(byteAt(7)) << 24);
+        if (length > s_maxFrameSize) {
             qDebug() << "Discord RPC: got a malformed frame, dropping the connection";
             connectionLost();
             return;
         }
 
-        const int frameSize = static_cast<int>(sizeof(quint32)) + static_cast<int>(length);
+        const int frameSize = static_cast<int>(sizeof(quint32)) * 2 + static_cast<int>(length);
         if (m_readBuffer.size() < frameSize) {
             return;  // wait for the rest of the frame
         }
 
-        const quint8 opcode = byteAt(4);
-        const QByteArray payload = m_readBuffer.mid(static_cast<int>(sizeof(quint32)) + 1, static_cast<int>(length) - 1);
+        const QByteArray payload = m_readBuffer.mid(static_cast<int>(sizeof(quint32)) * 2, static_cast<int>(length));
         m_readBuffer.remove(0, frameSize);
 
-        handleFrame(opcode, payload);
+        handleFrame(static_cast<quint8>(opcode), payload);
         if (m_socket == nullptr) {
             return;  // handleFrame() dropped the connection
         }
@@ -373,13 +374,17 @@ void DiscordRPC::writePacket(quint8 opcode, const QByteArray& payload)
     }
 
     QByteArray packet;
-    packet.reserve(payload.size() + 5);
-    const quint32 length = static_cast<quint32>(payload.size()) + 1;  // the payload plus the opcode byte
+    packet.reserve(payload.size() + 8);
+    const quint32 op = static_cast<quint32>(opcode);
+    const quint32 length = static_cast<quint32>(payload.size());
+    packet.append(static_cast<char>(op & 0xFFu));
+    packet.append(static_cast<char>((op >> 8) & 0xFFu));
+    packet.append(static_cast<char>((op >> 16) & 0xFFu));
+    packet.append(static_cast<char>((op >> 24) & 0xFFu));
     packet.append(static_cast<char>(length & 0xFFu));
     packet.append(static_cast<char>((length >> 8) & 0xFFu));
     packet.append(static_cast<char>((length >> 16) & 0xFFu));
     packet.append(static_cast<char>((length >> 24) & 0xFFu));
-    packet.append(static_cast<char>(opcode));
     packet.append(payload);
 
     m_socket->write(packet);

@@ -819,6 +819,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("CatOpacity", 100);
         m_settings->registerSetting("CatFit", "fit");
 
+        // AeroMC: custom background for the instance view
+        m_settings->registerSetting("InstanceBackgroundImage", QString());
+        m_settings->registerSetting("InstanceBackgroundOpacity", 100);
+
+        // AeroMC: snowfall effect
+        m_settings->registerSetting("SnowfallEffect", false);
+
         m_settings->registerSetting("StatusBarVisible", true);
 
         m_settings->registerSetting("ToolbarsLocked", false);
@@ -2059,13 +2066,8 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
 
 void Application::triggerUpdateCheck()
 {
-    if (m_updater) {
-        qDebug() << "Checking for updates.";
-        m_updater->setBetaAllowed(false);  // There are no other channels than stable
-        m_updater->checkForUpdates();
-    } else {
-        qDebug() << "Updater not available.";
-    }
+    // AeroMC: built-in Prism update check is disabled — we are a fork
+    qDebug() << "Update check is disabled in AeroMC (fork).";
 }
 
 QUrl Application::normalizeImportUrl(const QString& url)

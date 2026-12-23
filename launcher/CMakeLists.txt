@@ -854,6 +854,15 @@ SET(LAUNCHER_SOURCES
     # GUI - themes
     ui/themes/AeroMCDarkTheme.cpp
     ui/themes/AeroMCDarkTheme.h
+    ui/themes/AeroMCThemePalette.h
+    ui/themes/AeroMCEmeraldTheme.cpp
+    ui/themes/AeroMCEmeraldTheme.h
+    ui/themes/AeroMCAmethystTheme.cpp
+    ui/themes/AeroMCAmethystTheme.h
+    ui/themes/AeroMCCrimsonTheme.cpp
+    ui/themes/AeroMCCrimsonTheme.h
+    ui/themes/AeroMCOLEDTheme.cpp
+    ui/themes/AeroMCOLEDTheme.h
     ui/themes/FusionTheme.cpp
     ui/themes/FusionTheme.h
     ui/themes/BrightTheme.cpp
@@ -1156,6 +1165,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/JavaSettingsWidget.cpp
     ui/widgets/EditableLabel.h
     ui/widgets/EditableLabel.cpp
+    ui/widgets/SnowfallOverlay.h
+    ui/widgets/SnowfallOverlay.cpp
 
     # GUI - instance group view
     ui/instanceview/InstanceProxyModel.cpp

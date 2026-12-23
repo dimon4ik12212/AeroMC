@@ -57,4 +57,5 @@ class AppearanceWidget : public QWidget {
     bool m_themeSettingsLoaded = false;
     QTextCharFormat m_defaultFormat;
     bool m_themesOnly;
+    QString m_backgroundImagePath;
 };

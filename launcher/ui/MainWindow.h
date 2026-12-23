@@ -59,6 +59,7 @@ class BaseProfilerFactory;
 class InstanceView;
 class KonamiCode;
 class InstanceTask;
+class SnowfallOverlay;
 
 namespace Ui {
 class MainWindow;
@@ -85,6 +86,7 @@ class MainWindow : public QMainWindow {
 
    protected:
     QMenu* createPopupMenu() override;
+    void resizeEvent(QResizeEvent* event) override;
 
    private slots:
     void onCatToggled(bool);
@@ -261,6 +263,7 @@ class MainWindow : public QMainWindow {
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
+    SnowfallOverlay* m_snowfallOverlay = nullptr;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 

@@ -64,6 +64,9 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
     setPaintCat(APPLICATION->settings()->get("TheCat").toBool());
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
+
+    // AeroMC: load the custom main menu background (if configured)
+    reloadBackgroundImage();
 }
 
 InstanceView::~InstanceView()
@@ -442,11 +445,39 @@ void InstanceView::setPaintCat(bool visible)
     }
 }
 
+void InstanceView::reloadBackgroundImage()
+{
+    const QString path = APPLICATION->settings()->get("InstanceBackgroundImage").toString();
+    m_backgroundOpacity = APPLICATION->settings()->get("InstanceBackgroundOpacity").toInt();
+    if (m_backgroundOpacity < 0) {
+        m_backgroundOpacity = 0;
+    } else if (m_backgroundOpacity > 100) {
+        m_backgroundOpacity = 100;
+    }
+    if (path.isEmpty()) {
+        m_backgroundImage = QPixmap();
+    } else {
+        m_backgroundImage = QPixmap(path);
+    }
+    viewport()->update();
+}
+
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 {
     executeDelayedItemsLayout();
 
     QPainter painter(this->viewport());
+
+    // AeroMC: custom main menu background
+    if (!m_backgroundImage.isNull()) {
+        painter.save();
+        painter.setOpacity(m_backgroundOpacity / 100.0);
+        QPixmap scaled = m_backgroundImage.scaled(viewport()->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        const int x = (viewport()->width() - scaled.width()) / 2;
+        const int y = (viewport()->height() - scaled.height()) / 2;
+        painter.drawPixmap(x, y, scaled);
+        painter.restore();
+    }
 
     if (m_cat) {
         m_cat->paint(&painter, this->viewport()->rect());
@@ -470,9 +501,14 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         auto innerBounds = bounds;
         innerBounds.adjust(10, 10, -10, -10);
 
-        QColor background = QApplication::palette().color(QPalette::WindowText);
-        QColor foreground = QApplication::palette().color(QPalette::Base);
-        foreground.setAlpha(190);
+        // AeroMC: dark card background with light text (matches the AeroMC Dark palette)
+        QColor background = QApplication::palette().color(QPalette::Window);
+        QColor foreground = QApplication::palette().color(QPalette::WindowText);
+        foreground.setAlpha(230);
+        if (!background.isValid() || background == foreground) {
+            background = QColor("#18202a");
+            foreground = QColor("#e6edf3");
+        }
         painter.setFont(font);
         auto fontMetrics = painter.fontMetrics();
         auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);

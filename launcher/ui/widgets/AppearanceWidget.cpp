@@ -38,6 +38,8 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QGraphicsOpacityEffect>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
@@ -89,6 +91,20 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_themeSettingsLoaded = false;
         loadThemeSettings();
     });
+
+    // AeroMC: custom main menu background
+    connect(m_ui->backgroundImageButton, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Choose Background Image"), QString(),
+                                                          tr("Images (*.png *.jpg *.jpeg *.webp *.gif);;All Files (*)"));
+        if (!file.isEmpty()) {
+            m_backgroundImagePath = file;
+            m_ui->backgroundImageButton->setText(QFileInfo(file).fileName());
+        }
+    });
+    connect(m_ui->backgroundImageClearButton, &QPushButton::clicked, this, [this] {
+        m_backgroundImagePath.clear();
+        m_ui->backgroundImageButton->setText(tr("Choose Image..."));
+    });
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -110,6 +126,10 @@ void AppearanceWidget::applySettings()
     settings->set("CatOpacity", m_ui->catOpacitySlider->value());
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
+
+    // AeroMC: custom main menu background
+    settings->set("InstanceBackgroundImage", m_backgroundImagePath);
+    settings->set("InstanceBackgroundOpacity", m_ui->backgroundOpacitySlider->value());
 }
 
 void AppearanceWidget::loadSettings()
@@ -131,6 +151,13 @@ void AppearanceWidget::loadSettings()
 
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
+
+    // AeroMC: custom main menu background
+    m_backgroundImagePath = settings->get("InstanceBackgroundImage").toString();
+    if (!m_backgroundImagePath.isEmpty()) {
+        m_ui->backgroundImageButton->setText(QFileInfo(m_backgroundImagePath).fileName());
+    }
+    m_ui->backgroundOpacitySlider->setValue(settings->get("InstanceBackgroundOpacity").toInt());
 }
 
 void AppearanceWidget::retranslateUi()

@@ -195,6 +195,16 @@
             </property>
            </widget>
           </item>
+           <item>
+            <widget class="QCheckBox" name="snowfallEffectCheckBox">
+             <property name="toolTip">
+              <string>Displays a gentle falling-snow animation over the main window.</string>
+             </property>
+             <property name="text">
+              <string>&amp;Ёффект падающего снега</string>
+             </property>
+            </widget>
+           </item>
          </layout>
         </widget>
        </item>

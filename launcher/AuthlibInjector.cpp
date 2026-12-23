@@ -27,7 +27,8 @@
 
 namespace {
 // latest release of the authlib-injector project
-const char* s_downloadUrl = "https://github.com/mtve/authlib-injector/releases/latest/download/authlib-injector.jar";
+// AeroMC: official authlib-injector download from yushijinhun/authlib-injector
+const char* s_downloadUrl = "https://github.com/yushijinhun/authlib-injector/releases/latest/download/authlib-injector.jar";
 const char* s_jarFileName = "authlib-injector.jar";
 }  // namespace
 
