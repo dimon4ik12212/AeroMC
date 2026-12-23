@@ -36,6 +36,7 @@
 #include "ui/themes/CatPack.h"
 #include <QDate>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QRandomGenerator>
@@ -52,11 +53,13 @@ QString BasicCatPack::path() const
     const auto halloween = QDate(now.year(), 10, 31);
 
     QString cat = QString(":/backgrounds/%1").arg(m_id);
-    if (std::abs(now.daysTo(xmas)) <= 4) {
+    // AeroMC: only use a seasonal variant when it actually exists
+    // (e.g. maxwell is animated-only and has no -xmas/-spooky/-bday variant)
+    if (std::abs(now.daysTo(xmas)) <= 4 && QFile::exists(cat + "-xmas")) {
         cat += "-xmas";
-    } else if (std::abs(now.daysTo(halloween)) <= 4) {
+    } else if (std::abs(now.daysTo(halloween)) <= 4 && QFile::exists(cat + "-spooky")) {
         cat += "-spooky";
-    } else if (std::abs(now.daysTo(birthday)) <= 12) {
+    } else if (std::abs(now.daysTo(birthday)) <= 12 && QFile::exists(cat + "-bday")) {
         cat += "-bday";
     }
     return cat;

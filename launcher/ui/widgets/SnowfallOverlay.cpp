@@ -64,15 +64,25 @@ void SnowfallOverlay::start()
     if (m_running) {
         return;
     }
+    // Seed lazily: the widget may be constructed before it has a real size
+    if (m_flakes.isEmpty() && width() > 0 && height() > 0) {
+        seedFlakes();
+    }
     m_running = true;
     m_lastTickNs = 0;
+    show();
+    raise();
     m_timer->start();
+    update();
 }
 
 void SnowfallOverlay::stop()
 {
     m_running = false;
     m_timer->stop();
+    // Clear the last painted frame so no frozen snowflakes remain on screen
+    m_flakes.clear();
+    update();
 }
 
 void SnowfallOverlay::seedFlakes()
@@ -132,8 +142,9 @@ void SnowfallOverlay::paintEvent([[maybe_unused]] QPaintEvent* event)
 void SnowfallOverlay::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    // Seed once we have a real size (the constructor runs before the window is laid out).
-    if (width() > 0 && height() > 0 && m_flakes.isEmpty()) {
+    // Seed on the first resize with a real size, but only while the effect is on
+    // (a stopped overlay keeps its flakes cleared so nothing freezes on screen)
+    if (m_running && m_flakes.isEmpty() && width() > 0 && height() > 0) {
         seedFlakes();
     }
 }

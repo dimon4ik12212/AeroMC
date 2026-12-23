@@ -320,9 +320,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     {
         m_snowfallOverlay = new SnowfallOverlay(this);
         m_snowfallOverlay->setGeometry(rect());
-        m_snowfallOverlay->raise();
         if (APPLICATION->settings()->get("SnowfallEffect").toBool()) {
-            m_snowfallOverlay->start();
+            m_snowfallOverlay->start();  // seeds flakes, show() + raise(), starts the timer
+        } else {
+            m_snowfallOverlay->hide();
         }
     }
 
@@ -1464,11 +1465,11 @@ void MainWindow::globalSettingsClosed()
     // AeroMC: apply snowfall effect setting live
     if (m_snowfallOverlay != nullptr) {
         if (APPLICATION->settings()->get("SnowfallEffect").toBool()) {
-            m_snowfallOverlay->start();
+            m_snowfallOverlay->start();  // clears nothing, seeds flakes, show() + raise(), starts timer
         } else {
-            m_snowfallOverlay->stop();
+            m_snowfallOverlay->stop();   // stops the timer and clears the frozen frame
+            m_snowfallOverlay->hide();
         }
-        m_snowfallOverlay->raise();
     }
 
     // AeroMC: reload the custom main menu background
