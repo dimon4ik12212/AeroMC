@@ -201,7 +201,7 @@
               <string>Displays a gentle falling-snow animation over the main window.</string>
              </property>
              <property name="text">
-              <string>&amp;Ёффект падающего снега</string>
+              <string>&amp;Snowfall effect</string>
              </property>
             </widget>
            </item>
