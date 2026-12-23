@@ -9,10 +9,11 @@
 </p>
 
 <p align="center">
-  <img src="https://shields.io" alt="Platform">
-  <img src="https://shields.io" alt="Qt 6">
-  <img src="https://shields.io" alt="License">
+  <img src="https://img.shields.io/badge/Platform-Windows_%7C_Linux-38bdf8?style=for-the-badge" alt="Platform">
+  <img src="https://img.shields.io/badge/Qt-6-22c55e?style=for-the-badge" alt="Qt 6">
+  <img src="https://img.shields.io/badge/License-GPLv3-0f172a?style=for-the-badge" alt="License">
 </p>
+
 
 > **Disclaimer:** **AeroMC** is an unofficial custom fork of [Prism Launcher](https://prismlauncher.org). It is not affiliated with, endorsed by, or connected to the Prism Launcher or MultiMC projects. All original trademarks and assets belong to their respective owners.
 
