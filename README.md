@@ -20,11 +20,11 @@
 
 ### Key Features
 
-**5 Built-in Custom Themes:** *AeroMC Dark* (default), *Emerald*, *Amethyst*, *Crimson*, and sleek *OLED* — modern dark UI with smooth rounded corners.
-* 🖼️ **Full Main Menu Personalization:** Set any custom background image (`.png`, `.jpg`, `.webp`, `.gif`) with adjustable opacity, featuring the animated **Maxwell** cat and a festive **Snowfall Effect**.
-* 💬 **Built-in Discord Rich Presence:** Displays your active status on Discord with the AeroMC logo, active instance name, Minecraft version, and session timer.
-* 👤 **Flexible Accounts & Ely.by:** Create local offline profiles without requiring a Microsoft account, plus native **Ely.by** authentication with automatic `authlib-injector` setup.
-* ⏱️ **Persistent Per-Version Playtime:** Tracks total hours and minutes played per Minecraft version (`View → Version Statistics`), keeping your stats even if instances are deleted.
+**5 Built-in Custom Themes:** *AeroMC Dark* (default), *Emerald*, *Amethyst*, *Crimson*, and sleek *OLED* - modern dark UI with smooth rounded corners.
+* **Full Main Menu Personalization:** Set any custom background image (`.png`, `.jpg`, `.webp`, `.gif`) with adjustable opacity, featuring the animated **Maxwell** cat and a festive **Snowfall Effect**.
+  **Built-in Discord Rich Presence:** Displays your active status on Discord with the AeroMC logo, active instance name, Minecraft version, and session timer.
+* **Flexible Accounts & Ely.by:** Create local offline profiles without requiring a Microsoft account, plus native **Ely.by** authentication with automatic `authlib-injector` setup.
+* **Persistent Per-Version Playtime:** Tracks total hours and minutes played per Minecraft version (`View → Version Statistics`), keeping your stats even if instances are deleted.
 
 ---
 
