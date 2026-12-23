@@ -81,6 +81,9 @@ class InstanceView : public QAbstractItemView {
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
 
+    // AeroMC: reload the custom main menu background from settings (call after settings change)
+    void reloadBackgroundImage();
+
    public slots:
     virtual void updateGeometries() override;
 
@@ -135,7 +138,6 @@ class InstanceView : public QAbstractItemView {
     // AeroMC: custom main menu background
     QPixmap m_backgroundImage;
     int m_backgroundOpacity = 100;
-    void reloadBackgroundImage();
 
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;
