@@ -56,6 +56,7 @@
 #include "ui/dialogs/ProgressDialog.h"
 
 #include "Application.h"
+#include "settings/SettingsObject.h"
 
 AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new Ui::AccountListPage)
 {
