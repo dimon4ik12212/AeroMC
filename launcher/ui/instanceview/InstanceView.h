@@ -84,6 +84,9 @@ class InstanceView : public QAbstractItemView {
     // AeroMC: reload the custom main menu background from settings (call after settings change)
     void reloadBackgroundImage();
 
+    // AeroMC: pause/resume the cat animation (used by Aero Boost while the game runs)
+    void setAnimationPaused(bool paused);
+
    public slots:
     virtual void updateGeometries() override;
 

@@ -186,6 +186,8 @@ class Application : public QApplication {
 
     InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
+    /** AeroMC: the main window if it currently exists, otherwise null. */
+    MainWindow* mainWindow() const { return m_mainWindow; }
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);

@@ -131,6 +131,18 @@ QToolButton:checked {
     color: @ACCENT@;
 }
 
+/* AeroMC: instance toolbar (right panel) - keep button labels from clipping at the bottom */
+#instanceToolBar QToolButton {
+    padding: 4px 8px;
+    min-height: 28px;
+}
+
+/* AeroMC: instance name field (right panel) - keep the text from clipping at the bottom */
+#nameLabel QTextEdit {
+    padding: 2px 4px;
+    min-height: 24px;
+}
+
 /* --- Text inputs --- */
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit, QComboBox {
     background-color: #0d1117;

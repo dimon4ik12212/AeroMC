@@ -116,6 +116,7 @@
    <addaction name="actionEditInstance"/>
    <addaction name="actionChangeInstGroup"/>
    <addaction name="actionViewSelectedInstFolder"/>
+   <addaction name="actionScreenshots"/>
    <addaction name="actionExportInstance"/>
    <addaction name="actionCopyInstance"/>
    <addaction name="actionDeleteInstance"/>
@@ -424,6 +425,17 @@
    </property>
    <property name="toolTip">
     <string>Open the selected instance's root folder in a file browser.</string>
+   </property>
+  </action>
+  <action name="actionScreenshots">
+   <property name="icon">
+    <iconset theme="screenshots"/>
+   </property>
+   <property name="text">
+    <string>&amp;Screenshots</string>
+   </property>
+   <property name="toolTip">
+    <string>Browse the screenshots of the selected instance.</string>
    </property>
   </action>
   <action name="actionDeleteInstance">

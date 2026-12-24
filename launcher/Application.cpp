@@ -826,6 +826,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // AeroMC: snowfall effect
         m_settings->registerSetting("SnowfallEffect", false);
 
+        // AeroMC: Aero Boost - pause launcher animations during gameplay and tune the GC for stable FPS
+        m_settings->registerSetting("AeroBoostEnabled", true);
+
         m_settings->registerSetting("StatusBarVisible", true);
 
         m_settings->registerSetting("ToolbarsLocked", false);

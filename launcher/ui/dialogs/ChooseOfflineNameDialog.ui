@@ -28,11 +28,25 @@
     </widget>
    </item>
    <item>
-    <widget class="QLineEdit" name="usernameTextBox">
-     <property name="placeholderText">
-      <string>Username</string>
-     </property>
-    </widget>
+    <layout class="QHBoxLayout" name="usernameLayout">
+     <item>
+      <widget class="QLineEdit" name="usernameTextBox">
+       <property name="placeholderText">
+        <string>Username</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="randomNickButton">
+       <property name="toolTip">
+        <string>Generates a random Minecraft-style nickname.</string>
+       </property>
+       <property name="text">
+        <string>Random Nick</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
    <item>
     <widget class="QCheckBox" name="allowInvalidUsernames">

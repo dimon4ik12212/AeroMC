@@ -295,6 +295,9 @@ void LauncherPage::applySettings()
     // AeroMC: snowfall effect
     s->set("SnowfallEffect", ui->snowfallEffectCheckBox->isChecked());
 
+    // AeroMC: Aero Boost (FPS optimization)
+    s->set("AeroBoostEnabled", ui->aeroBoostCheckBox->isChecked());
+
     // Mods
     s->set("ModMetadataDisabled", !ui->metadataEnableBtn->isChecked());
     s->set("ModDependenciesDisabled", !ui->dependenciesEnableBtn->isChecked());
@@ -365,6 +368,9 @@ void LauncherPage::loadSettings()
 
     // AeroMC: snowfall effect
     ui->snowfallEffectCheckBox->setChecked(s->get("SnowfallEffect").toBool());
+
+    // AeroMC: Aero Boost (FPS optimization)
+    ui->aeroBoostCheckBox->setChecked(s->get("AeroBoostEnabled").toBool());
 
     QString renamingMode = s->get("InstRenamingMode").toString();
     ui->askToRenameDirBtn->setChecked(renamingMode == "AskEverytime");

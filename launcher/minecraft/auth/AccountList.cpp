@@ -312,7 +312,14 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
             return QVariant();
         case Qt::DecorationRole:
             if (index.column() == ProfileNameColumn) {
-                auto face = account->getFace(24, 24);
+                // AeroMC: a custom local skin is shown as a full-body preview instead of the face
+                QPixmap face;
+                if (!account->accountData()->customSkinPath.isEmpty()) {
+                    face = account->getSkinPreview(24, 24);
+                }
+                if (face.isNull()) {
+                    face = account->getFace(24, 24);
+                }
 
                 if (!face.isNull()) {
                     return face;

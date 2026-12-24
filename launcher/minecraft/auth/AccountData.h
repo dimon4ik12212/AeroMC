@@ -114,6 +114,8 @@ struct AccountData {
     Token yggdrasilToken;
     MinecraftProfile minecraftProfile;
     MinecraftEntitlement minecraftEntitlement;
+    // AeroMC: path to a local PNG skin chosen by the user (offline / Ely.by accounts)
+    QString customSkinPath;
     Validity validity_ = Validity::None;
 
     // runtime only information (not saved with the account)

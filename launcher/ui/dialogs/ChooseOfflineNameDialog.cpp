@@ -19,9 +19,29 @@
 #include "ChooseOfflineNameDialog.h"
 
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QRegularExpression>
+#include <QStringList>
 
 #include "ui_ChooseOfflineNameDialog.h"
+
+namespace {
+// AeroMC: generates a random Minecraft-style nickname that always fits the username rules (3-16 x [A-Za-z0-9_])
+QString generateRandomNick()
+{
+    static const QStringList s_prefixes = { "xX",   "Dark",  "Shadow", "Frost",  "Blaze",  "Crystal", "Mystic", "Golden", "Iron",
+                                            "Swift", "Night", "Storm",  "Ice",    "Fire",   "Ghost",   "Wolf",   "Dragon" };
+    static const QStringList s_suffixes = { "Hunter", "Wolf",   "Fox",    "Walker", "Knight", "Slayer", "Strike", "Craft",
+                                            "Blade",  "Fang",   "Claw",   "Soul",   "Star",   "Fall",   "Bolt",   "Forge" };
+    auto* rng = QRandomGenerator::global();
+    QString nick = s_prefixes.at(rng->bounded(s_prefixes.size())) + s_suffixes.at(rng->bounded(s_suffixes.size()));
+    // a short number tail makes the generated name feel unique
+    if (rng->bounded(2) == 0) {
+        nick += QString::number(rng->bounded(10, 100));
+    }
+    return nick;
+}
+}  // namespace
 
 ChooseOfflineNameDialog::ChooseOfflineNameDialog(const QString& message, QWidget* parent)
     : QDialog(parent), ui(new Ui::ChooseOfflineNameDialog)
@@ -39,6 +59,9 @@ ChooseOfflineNameDialog::ChooseOfflineNameDialog(const QString& message, QWidget
 
     connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    // AeroMC: fill the field with a random Minecraft-style nick
+    connect(ui->randomNickButton, &QPushButton::clicked, this, [this] { setUsername(generateRandomNick()); });
 }
 
 ChooseOfflineNameDialog::~ChooseOfflineNameDialog()

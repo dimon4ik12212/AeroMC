@@ -642,6 +642,21 @@ QStringList MinecraftInstance::javaArguments()
         // allow reflective access to java.net - required by the skin fix
         args << "--add-opens" << "java.base/java.net=ALL-UNNAMED";
 
+    // AeroMC: Aero Boost - tuned G1GC flags for a high and stable FPS.
+    // They are applied only when the instance has no custom JVM arguments.
+    if (APPLICATION->settings()->get("AeroBoostEnabled").toBool() && extraArguments().isEmpty()) {
+        args << "-XX:+UseG1GC"
+             << "-XX:+ParallelRefProcEnabled"
+             << "-XX:MaxGCPauseMillis=200"
+             << "-XX:+UnlockExperimentalVMOptions"
+             << "-XX:+DisableExplicitGC"
+             << "-XX:G1NewSizePercent=30"
+             << "-XX:G1MaxNewSizePercent=40"
+             << "-XX:G1HeapRegionSize=8M"
+             << "-XX:G1ReservePercent=20"
+             << "-XX:InitiatingHeapOccupancyPercent=15";
+    }
+
     return args;
 }
 

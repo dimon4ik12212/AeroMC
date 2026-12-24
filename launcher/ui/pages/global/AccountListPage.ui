@@ -63,6 +63,7 @@
    <addaction name="actionMoveDown"/>
    <addaction name="separator"/>
    <addaction name="actionManageSkins"/>
+   <addaction name="actionCustomSkin"/>
   </widget>
   <action name="actionSetDefault">
    <property name="text">
@@ -83,6 +84,14 @@
    </property>
    <property name="toolTip">
     <string>Manage Skins</string>
+   </property>
+  </action>
+  <action name="actionCustomSkin">
+   <property name="text">
+    <string>Custom &amp;Skin...</string>
+   </property>
+   <property name="toolTip">
+    <string>Load a custom skin (.png) for the selected offline or Ely.by account</string>
    </property>
   </action>
   <action name="actionAddMicrosoft">

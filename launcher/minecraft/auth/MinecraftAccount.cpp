@@ -123,6 +123,54 @@ QPixmap MinecraftAccount::getFace(int width, int height) const
     return skin.scaled(width, height, Qt::KeepAspectRatio);
 }
 
+QPixmap MinecraftAccount::getSkinPreview(int width, int height) const
+{
+    QPixmap skinTexture;
+    // AeroMC: a custom local skin wins over the profile one (offline / Ely.by accounts)
+    if (!data.customSkinPath.isEmpty()) {
+        skinTexture.load(data.customSkinPath);
+    }
+    if (skinTexture.isNull()) {
+        skinTexture.loadFromData(data.minecraftProfile.skin.data, "PNG");
+    }
+    if (skinTexture.isNull()) {
+        return QPixmap();
+    }
+
+    // compose the front view of the skin (head, hat, body, arms, legs) on a 16x32 canvas
+    QPixmap canvas(16, 32);
+    canvas.fill(QColorConstants::Transparent);
+    QPainter painter(&canvas);
+
+    const auto drawPart = [&painter, &skinTexture](const QRect& source, int x, int y, bool mirror) {
+        if (source.x() + source.width() > skinTexture.width() || source.y() + source.height() > skinTexture.height()) {
+            return;  // the region does not exist in this skin format
+        }
+        painter.save();
+        if (mirror) {
+            painter.translate(x + source.width(), y);
+            painter.scale(-1, 1);
+            painter.drawPixmap(0, 0, skinTexture, source.x(), source.y(), source.width(), source.height());
+        } else {
+            painter.drawPixmap(x, y, skinTexture, source.x(), source.y(), source.width(), source.height());
+        }
+        painter.restore();
+    };
+
+    // modern 64x64 skins have dedicated left limbs; classic 64x32 ones need them mirrored
+    const bool hasLeftSide = skinTexture.height() >= 64;
+
+    drawPart(QRect(8, 8, 8, 8), 4, 0, false);      // head
+    drawPart(QRect(40, 8, 8, 8), 4, 0, false);     // hat overlay
+    drawPart(QRect(20, 20, 8, 12), 4, 8, false);   // body
+    drawPart(QRect(44, 20, 4, 12), 0, 8, false);   // right arm
+    drawPart(QRect(4, 20, 4, 12), 4, 20, false);   // right leg
+    drawPart(QRect(36, 52, 4, 12), 12, 8, !hasLeftSide);   // left arm
+    drawPart(QRect(20, 52, 4, 12), 8, 20, !hasLeftSide);   // left leg
+
+    return canvas.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+
 shared_qobject_ptr<AuthFlow> MinecraftAccount::login(bool useDeviceCode)
 {
     Q_ASSERT(m_currentTask.get() == nullptr);

@@ -31,6 +31,8 @@ class SnowfallOverlay : public QWidget {
 
     void start();
     void stop();
+    /** AeroMC: freeze/unfreeze the animation without losing the current frame (used by Aero Boost). */
+    void setPaused(bool paused);
 
    protected:
     void paintEvent(QPaintEvent* event) override;
@@ -54,4 +56,5 @@ class SnowfallOverlay : public QWidget {
     QTimer* m_timer = nullptr;
     qint64 m_lastTickNs = 0;
     bool m_running = false;
+    bool m_paused = false;
 };

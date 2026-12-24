@@ -38,6 +38,19 @@ CatPainter::CatPainter(const QString& path, QObject* parent) : QObject(parent)
     }
 }
 
+void CatPainter::setPaused(bool paused)
+{
+    // static images have no movie - nothing to pause
+    if (m_movie == nullptr || !m_movie->isValid()) {
+        return;
+    }
+    if (paused) {
+        m_movie->pause();
+    } else {
+        m_movie->start();
+    }
+}
+
 void CatPainter::paint(QPainter* painter, const QRect& viewport)
 {
     QPixmap frame = m_image;

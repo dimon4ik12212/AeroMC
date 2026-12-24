@@ -205,6 +205,19 @@
              </property>
             </widget>
            </item>
+           <item>
+            <widget class="QCheckBox" name="aeroBoostCheckBox">
+             <property name="toolTip">
+              <string>While the game is running, pauses the snow and cat animations so the launcher uses no GPU/CPU in the background, and adds tuned garbage collector flags when the instance has no custom JVM arguments - for a high and stable FPS.</string>
+             </property>
+             <property name="text">
+              <string>&amp;Aero Boost (FPS optimization)</string>
+             </property>
+             <property name="checked">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
          </layout>
         </widget>
        </item>

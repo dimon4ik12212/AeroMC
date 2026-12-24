@@ -106,6 +106,7 @@
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/dialogs/ScreenshotGalleryDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui/dialogs/VersionStatsDialog.h"
 #include "ui/instanceview/InstanceDelegate.h"
@@ -314,6 +315,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(newsLabel, &QAbstractButton::clicked, this, &MainWindow::newsButtonClicked);
         connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this, &MainWindow::updateNewsLabel);
         updateNewsLabel();
+
+        // AeroMC: the Prism news feed is disabled - no news line hangs at the bottom of the main window
+        ui->newsToolBar->hide();
     }
 
     // AeroMC: snowfall overlay (transparent, non-interactive)
@@ -427,11 +431,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // TODO: refresh accounts here?
     // auto accounts = APPLICATION->accounts();
 
-    // load the news
-    {
-        m_newsChecker->reloadNews();
-        updateNewsLabel();
-    }
+    // AeroMC: the news feed is never loaded (Prism news are disabled)
+    // {
+    //     m_newsChecker->reloadNews();
+    //     updateNewsLabel();
+    // }
 
     if (APPLICATION->updaterEnabled()) {
         bool updatesAllowed = APPLICATION->updatesAreAllowed();
@@ -1452,6 +1456,24 @@ void MainWindow::on_actionVersionStats_triggered()
     dialog.exec();
 }
 
+// AeroMC: Aero Boost - freeze the launcher animations while a game is running.
+// Refcounted: several instances may run at the same time.
+void MainWindow::setAnimationsPaused(bool paused)
+{
+    m_animationPauseCount = qMax(0, m_animationPauseCount + (paused ? 1 : -1));
+    const bool shouldPause = m_animationPauseCount > 0;
+    if (m_animationsPaused == shouldPause) {
+        return;
+    }
+    m_animationsPaused = shouldPause;
+    if (m_snowfallOverlay != nullptr) {
+        m_snowfallOverlay->setPaused(shouldPause);
+    }
+    if (view != nullptr) {
+        view->setAnimationPaused(shouldPause);
+    }
+}
+
 void MainWindow::globalSettingsClosed()
 {
     proxymodel->invalidate();
@@ -1712,6 +1734,17 @@ void MainWindow::on_actionViewInstanceScreenshotsFolder_triggered()
     }
 }
 
+// AeroMC: open the screenshot gallery of the selected instance
+void MainWindow::on_actionScreenshots_triggered()
+{
+    if (!m_selectedInstance) {
+        return;
+    }
+    const QString dir = FS::PathCombine(m_selectedInstance->gameRoot(), QStringLiteral("screenshots"));
+    ScreenshotGalleryDialog dialog(m_selectedInstance->name(), dir, this);
+    dialog.exec();
+}
+
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     // Save the window state and geometry.
@@ -1732,6 +1765,10 @@ void MainWindow::changeEvent(QEvent* event)
 void MainWindow::showEvent(QShowEvent* event)
 {
     QMainWindow::showEvent(event);
+    // AeroMC: the saved window state may re-enable the news toolbar - keep the Prism news feed hidden
+    if (ui->newsToolBar != nullptr) {
+        ui->newsToolBar->hide();
+    }
     // AeroMC: while the main window is visible we are in the main menu
     if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
         rpc->start();
@@ -1922,6 +1959,7 @@ void MainWindow::setInstanceActionsEnabled(bool enabled)
     ui->actionEditInstance->setEnabled(enabled);
     ui->actionChangeInstGroup->setEnabled(enabled);
     ui->actionViewSelectedInstFolder->setEnabled(enabled);
+    ui->actionScreenshots->setEnabled(enabled);
     ui->actionExportInstance->setEnabled(enabled);
     ui->actionDeleteInstance->setEnabled(enabled);
     ui->actionCopyInstance->setEnabled(enabled);

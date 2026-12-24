@@ -323,6 +323,13 @@ bool AccountData::resumeStateFromV3(QJsonObject data)
     }
 
     validity_ = minecraftProfile.validity;
+
+    // AeroMC: custom skin override for offline / Ely.by accounts
+    auto customSkinV = data.value("custom-skin");
+    if (customSkinV.isString()) {
+        customSkinPath = customSkinV.toString();
+    }
+
     return true;
 }
 
@@ -345,6 +352,11 @@ QJsonObject AccountData::saveState() const
     tokenToJSONV3(output, yggdrasilToken, "ygg");
     profileToJSONV3(output, minecraftProfile, "profile");
     entitlementToJSONV3(output, minecraftEntitlement);
+
+    // AeroMC: keep the custom skin path with the account
+    if (!customSkinPath.isEmpty()) {
+        output["custom-skin"] = customSkinPath;
+    }
     return output;
 }
 

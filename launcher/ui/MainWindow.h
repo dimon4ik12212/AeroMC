@@ -81,6 +81,9 @@ class MainWindow : public QMainWindow {
     void updatesAllowedChanged(bool allowed);
 
     void processURLs(QList<QUrl> urls);
+
+    /** AeroMC: pause/resume the launcher UI animations (Aero Boost, refcounted for concurrent launches). */
+    void setAnimationsPaused(bool paused);
    signals:
     void isClosing();
 
@@ -130,6 +133,7 @@ class MainWindow : public QMainWindow {
     void on_actionViewInstanceModsFolder_triggered();
     void on_actionViewInstanceModConfigsFolder_triggered();
     void on_actionViewInstanceScreenshotsFolder_triggered();
+    void on_actionScreenshots_triggered();
 
     void refreshInstances();
 
@@ -264,6 +268,9 @@ class MainWindow : public QMainWindow {
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;
     SnowfallOverlay* m_snowfallOverlay = nullptr;
+    // AeroMC: Aero Boost - how many running games asked for the animations to be paused
+    int m_animationPauseCount = 0;
+    bool m_animationsPaused = false;
 
     unique_qobject_ptr<NewsChecker> m_newsChecker;
 

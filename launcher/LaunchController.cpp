@@ -45,6 +45,7 @@
 
 #include "net/NetUtils.h"
 #include "ui/InstanceWindow.h"
+#include "ui/MainWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ElybyLoginDialog.h"
 #include "ui/dialogs/MSALoginDialog.h"
@@ -464,6 +465,13 @@ void LaunchController::readyForLaunch()
         rpc->setGameStatus(m_instance->name(), gameVersion);
     }
 
+    // AeroMC: Aero Boost - pause the snow and cat animations so the launcher idles while the game runs
+    if (APPLICATION->settings()->get("AeroBoostEnabled").toBool()) {
+        if (auto* window = APPLICATION->mainWindow(); window != nullptr) {
+            window->setAnimationsPaused(true);
+        }
+    }
+
     if (!m_profiler) {
         m_launcher->proceed();
         return;
@@ -472,6 +480,10 @@ void LaunchController::readyForLaunch()
     QString error;
     if (!m_profiler->check(&error)) {
         m_launcher->abort();
+        // AeroMC: Aero Boost - bring the launcher animations back
+        if (auto* window = APPLICATION->mainWindow(); window != nullptr) {
+            window->setAnimationsPaused(false);
+        }
         emitFailed("Profiler startup failed!");
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
         return;
@@ -505,6 +517,10 @@ void LaunchController::readyForLaunch()
         msg.setModal(true);
         msg.exec();
         m_launcher->abort();
+        // AeroMC: Aero Boost - bring the launcher animations back
+        if (auto* window = APPLICATION->mainWindow(); window != nullptr) {
+            window->setAnimationsPaused(false);
+        }
         emitFailed("Profiler startup failed!");
     });
     profilerInstance->beginProfiling(m_launcher);
@@ -516,6 +532,10 @@ void LaunchController::onSucceeded()
     if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
         rpc->setMenuStatus();
     }
+    // AeroMC: Aero Boost - bring the launcher animations back
+    if (auto* window = APPLICATION->mainWindow(); window != nullptr) {
+        window->setAnimationsPaused(false);
+    }
     emitSucceeded();
 }
 
@@ -524,6 +544,10 @@ void LaunchController::onFailed(QString reason)
     // AeroMC: nothing is running anymore
     if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
         rpc->setMenuStatus();
+    }
+    // AeroMC: Aero Boost - bring the launcher animations back
+    if (auto* window = APPLICATION->mainWindow(); window != nullptr) {
+        window->setAnimationsPaused(false);
     }
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");

@@ -72,7 +72,9 @@ void SnowfallOverlay::start()
     m_lastTickNs = 0;
     show();
     raise();
-    m_timer->start();
+    if (!m_paused) {
+        m_timer->start();
+    }
     update();
 }
 
@@ -83,6 +85,21 @@ void SnowfallOverlay::stop()
     // Clear the last painted frame so no frozen snowflakes remain on screen
     m_flakes.clear();
     update();
+}
+
+void SnowfallOverlay::setPaused(bool paused)
+{
+    if (m_paused == paused) {
+        return;
+    }
+    m_paused = paused;
+    if (m_paused) {
+        // Aero Boost: freeze in place - keep the flakes, just stop ticking
+        m_timer->stop();
+    } else if (m_running) {
+        m_lastTickNs = 0;  // do not advance by the whole pause duration on the next tick
+        m_timer->start();
+    }
 }
 
 void SnowfallOverlay::seedFlakes()

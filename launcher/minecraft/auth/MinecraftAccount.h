@@ -142,6 +142,8 @@ class MinecraftAccount : public QObject, public Usable {
     }
 
     QPixmap getFace(int width = 64, int height = 64) const;
+    /** AeroMC: front view (head + body) of the custom skin, falling back to the profile skin. */
+    QPixmap getSkinPreview(int width = 64, int height = 64) const;
 
     //! Returns the current state of the account
     AccountState accountState() const;

@@ -462,6 +462,13 @@ void InstanceView::reloadBackgroundImage()
     viewport()->update();
 }
 
+void InstanceView::setAnimationPaused(bool paused)
+{
+    if (m_cat != nullptr) {
+        m_cat->setPaused(paused);
+    }
+}
+
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 {
     executeDelayedItemsLayout();

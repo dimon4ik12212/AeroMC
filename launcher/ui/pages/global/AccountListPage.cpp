@@ -38,12 +38,17 @@
 #include "ui/dialogs/skins/SkinManageDialog.h"
 #include "ui_AccountListPage.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
 #include <QItemSelectionModel>
 #include <QMenu>
 #include <QPushButton>
+#include <QRegularExpression>
 
 #include <QDebug>
 
+#include "FileSystem.h"
 #include "ui/dialogs/ChooseOfflineNameDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ElybyLoginDialog.h"
@@ -231,6 +236,7 @@ void AccountListPage::updateButtonStates()
     bool accountIsReady = false;
     bool accountIsOnline = false;
     bool accountIsMSA = false;
+    bool accountIsLocal = false;
     bool accountCanMoveUp = false;
     bool accountCanMoveDown = false;
     if (hasSelection) {
@@ -240,6 +246,8 @@ void AccountListPage::updateButtonStates()
         accountIsOnline = account->accountType() != AccountType::Offline;
         // skins are only managed by the launcher for Microsoft accounts, Ely.by has its own website
         accountIsMSA = account->accountType() == AccountType::MSA;
+        // AeroMC: a custom local skin only makes sense for accounts without a launcher-managed skin
+        accountIsLocal = account->accountType() == AccountType::Offline || account->accountType() == AccountType::Elyby;
 
         accountCanMoveUp = selected.row() > 0;
         int indexOfLast = m_accounts->count() - 1;
@@ -248,6 +256,7 @@ void AccountListPage::updateButtonStates()
     ui->actionRemove->setEnabled(accountIsReady);
     ui->actionSetDefault->setEnabled(accountIsReady);
     ui->actionManageSkins->setEnabled(accountIsReady && accountIsMSA);
+    ui->actionCustomSkin->setEnabled(accountIsReady && accountIsLocal);
     ui->actionRefresh->setEnabled(accountIsReady && accountIsOnline);
 
     if (m_accounts->defaultAccount().get() == nullptr) {
@@ -271,6 +280,45 @@ void AccountListPage::on_actionManageSkins_triggered()
         SkinManageDialog dialog(this, account);
         dialog.exec();
     }
+}
+
+// AeroMC: pick a local .png and store it as the custom skin of an offline / Ely.by account
+void AccountListPage::on_actionCustomSkin_triggered()
+{
+    QModelIndexList selection = ui->listView->selectionModel()->selectedIndexes();
+    if (selection.isEmpty()) {
+        return;
+    }
+    MinecraftAccountPtr account = selection.first().data(AccountList::PointerRole).value<MinecraftAccountPtr>();
+
+    const QString startDir = APPLICATION->settings()->get("SkinsDir").toString();
+    const QString picked = QFileDialog::getOpenFileName(this, tr("Choose a skin"), startDir, tr("Skin images (*.png)"));
+    if (picked.isEmpty()) {
+        return;
+    }
+
+    // Copy the skin into the launcher's skins folder so it keeps working if the original file is moved or deleted
+    const QString skinsDir = APPLICATION->settings()->get("SkinsDir").toString();
+    QDir().mkpath(skinsDir);
+    QString baseName = account->profileName().replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_.-]")), QStringLiteral("_"));
+    if (baseName.isEmpty()) {
+        baseName = QStringLiteral("account");
+    }
+    QString target = FS::PathCombine(skinsDir, baseName + QStringLiteral("_custom.png"));
+    int suffix = 1;
+    while (QFile::exists(target) && target != account->accountData()->customSkinPath) {
+        target = FS::PathCombine(skinsDir, baseName + QStringLiteral("_custom%1.png").arg(suffix++));
+    }
+    QFile::remove(target);
+    if (!QFile::copy(picked, target)) {
+        CustomMessageBox::selectable(this, tr("Custom skin"), tr("Could not copy the skin into %1.").arg(skinsDir))->exec();
+        return;
+    }
+
+    account->accountData()->customSkinPath = target;
+    m_accounts->accountChanged();
+    m_accounts->saveList();
+    ui->listView->viewport()->update();  // repaint the account icons right away
 }
 
 void AccountListPage::on_actionMoveUp_triggered()

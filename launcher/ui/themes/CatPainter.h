@@ -29,6 +29,8 @@ class CatPainter : public QObject {
     CatPainter(const QString& path, QObject* parent = nullptr);
     virtual ~CatPainter() = default;
     void paint(QPainter*, const QRect&);
+    /** AeroMC: pause/resume the animation (used by Aero Boost while the game runs). */
+    void setPaused(bool paused);
 
    signals:
     void updateFrame();
