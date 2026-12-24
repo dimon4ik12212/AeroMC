@@ -45,9 +45,9 @@ void CatPainter::setPaused(bool paused)
         return;
     }
     if (paused) {
-        m_movie->pause();
+        m_movie->setPaused(true);
     } else {
-        m_movie->start();
+        m_movie->setPaused(false);
     }
 }
 
