@@ -136,6 +136,8 @@ class Request : public Task {
     auto canAbort() const -> bool override { return true; }
 
     void setNetwork(QNetworkAccessManager* network) { m_network = network; }
+    // AeroMC: explicitly follow HTTP redirects (needed for downloads from mirrors and GitHub releases)
+    void setRedirectPolicy(QNetworkRequest::RedirectPolicy policy) { m_redirectPolicy = policy; }
     void addHeaderProxy(std::unique_ptr<Net::HeaderProxy> proxy) { m_headerProxies.push_back(std::move(proxy)); }
     void setSink(std::unique_ptr<Sink> sink) { m_sink = std::move(sink); }
     void setLogCat(LogCatFunc logCat) { m_logCat = logCat; }
@@ -194,6 +196,8 @@ class Request : public Task {
 
     HttpMethod m_httpMethod = HttpMethod::Get;
     PostData m_postData;
+
+    QNetworkRequest::RedirectPolicy m_redirectPolicy = QNetworkRequest::NoLessSafeRedirectPolicy;
 };
 
 }  // namespace Net

@@ -1017,7 +1017,8 @@ QStringList MinecraftInstance::verboseDescription(AuthSessionPtr session, Minecr
     out << "Natives path:" << indent + getNativePath() << emptyLine;
 
     // minecraft arguments
-    auto params = processMinecraftArgs(nullptr, targetToJoin);
+    // AeroMC: pass the real session so --username / --uuid / --accessToken are not logged empty
+    auto params = processMinecraftArgs(session, targetToJoin);
     out << "Minecraft arguments:";
     out << indent + params.join(' ');
     out << emptyLine;

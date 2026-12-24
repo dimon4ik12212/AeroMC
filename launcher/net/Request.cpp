@@ -138,6 +138,8 @@ void Request::executeTask()
     }
 
     QNetworkRequest request(m_url);
+    // AeroMC: follow HTTP redirects (e.g. GitHub release assets answer with 302s)
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, m_redirectPolicy);
     auto result = m_sink->init(request);
     if (!result) {
         emitFailed(result.error());

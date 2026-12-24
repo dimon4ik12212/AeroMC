@@ -318,6 +318,8 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
     // AeroMC: Ely.by is authenticated by authlib-injector, which needs the jar as a java agent
     if (data.type == AccountType::Elyby) {
         session->authlibInjectorJar = AuthlibInjector::jarPath();
+        // the game only understands "mojang" and "legacy" - authlib-injector sessions are played as Mojang ones
+        session->user_type = "mojang";
     }
 }
 
