@@ -382,7 +382,9 @@ include(ECMQtDeclareLoggingCategory)
 
 ####################################### Program Info #######################################
 
-set(Launcher_APP_BINARY_NAME "prismlauncher" CACHE STRING "Name of the Launcher binary")
+# AeroMC: the built binaries are AeroMC(.exe), AeroMC_updater(.exe) and AeroMC_filelink(.exe).
+# FORCE so that a stale cache from the old "prismlauncher" name cannot survive a reconfigure.
+set(Launcher_APP_BINARY_NAME "AeroMC" CACHE STRING "Name of the Launcher binary" FORCE)
 add_subdirectory(program_info)
 
 ####################################### Install layout #######################################

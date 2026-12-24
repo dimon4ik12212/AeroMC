@@ -62,7 +62,10 @@ runs:
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
 
         cd ${{ env.INSTALL_DIR }}
-        chmod +x "PrismLauncher.app/Contents/MacOS/prismlauncher"
+        # AeroMC: the binary is now named after OUTPUT_NAME (AeroMC), resolve the bundle dynamically
+        APP_BUNDLE="$(ls -d *.app | head -n 1)"
+        APP_EXECUTABLE="$APP_BUNDLE/Contents/MacOS/AeroMC"
+        chmod +x "$APP_EXECUTABLE"
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -72,8 +75,8 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PrismLauncher.app/Contents/MacOS/prismlauncher"
-        mv "PrismLauncher.app" "Prism Launcher.app"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "$APP_EXECUTABLE"
+        mv "$APP_BUNDLE" "Prism Launcher.app"
 
     - name: Notarize
       shell: bash

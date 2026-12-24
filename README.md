@@ -34,7 +34,7 @@
 1. Go to the [**Actions**](../../actions) tab (or the [**Releases**](../../releases) section).
 2. Open the latest successful **Build** workflow run with a green checkmark.
 3. Scroll down to the **Artifacts** section and download **`PrismLauncher-Windows-MSVC-Portable-...-Release.zip`**.
-4. Extract the archive to any folder and launch **`prismlauncher.exe`**.
+4. Extract the archive to any folder and launch **`AeroMC.exe`**.
 
 ---
 
