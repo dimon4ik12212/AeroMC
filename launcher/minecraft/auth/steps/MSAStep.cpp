@@ -53,7 +53,7 @@ bool isSchemeHandlerRegistered()
 {
 #ifdef Q_OS_LINUX
     QProcess process;
-    process.start("xdg-mime", { "query", "default", "x-scheme-handler/" + BuildConfig.LAUNCHER_APP_BINARY_NAME });
+    process.start("xdg-mime", { "query", "default", "x-scheme-handler/" + BuildConfig.LAUNCHER_APP_BINARY_NAME.toLower() });
     process.waitForFinished();
     QString output = process.readAllStandardOutput().trimmed();
 
@@ -81,7 +81,8 @@ class CustomOAuthOobReplyHandler : public QOAuthOobReplyHandler {
     {
         disconnect(APPLICATION, &Application::oauthReplyRecieved, this, &QOAuthOobReplyHandler::callbackReceived);
     }
-    QString callback() const override { return BuildConfig.LAUNCHER_APP_BINARY_NAME + "://oauth/microsoft"; }
+    // AeroMC: the scheme must be lowercase so that browsers and xdg-mime resolve it
+    QString callback() const override { return BuildConfig.LAUNCHER_APP_BINARY_NAME.toLower() + "://oauth/microsoft"; }
 
    protected:
     void networkReplyFinished(QNetworkReply* reply) override

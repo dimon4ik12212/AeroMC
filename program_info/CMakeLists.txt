@@ -14,6 +14,11 @@ set(Launcher_AppID "org.prismlauncher.PrismLauncher")
 set(Launcher_Domain "prismlauncher.org")
 set(Launcher_Git "https://github.com/PrismLauncher/PrismLauncher")
 
+# The URL scheme must be lowercase: browsers normalize schemes to lowercase and
+# xdg-mime matches "x-scheme-handler/..." case-sensitively
+string(TOLOWER "${Launcher_APP_BINARY_NAME}" Launcher_URLScheme)
+set(Launcher_URLScheme "${Launcher_URLScheme}" PARENT_SCOPE)
+
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
 set(Launcher_DisplayName "${Launcher_DisplayName}" PARENT_SCOPE)
 set(Launcher_ENVName "PRISMLAUNCHER" PARENT_SCOPE)

@@ -29,6 +29,15 @@
 
 ---
 
+### Screenshots
+
+<p align="center">
+  <img src="docs/screenshot_clean.png" alt="AeroMC main window with a custom background" width="49%">
+  <img src="docs/screenshot_maxwell.png" alt="AeroMC main window with the animated Maxwell cat" width="49%">
+</p>
+
+---
+
 ### Download & Run (Windows)
 
 1. Go to the [**Actions**](../../actions) tab (or the [**Releases**](../../releases) section).
@@ -41,6 +50,12 @@
 ### Building from Source
 
 AeroMC is built using **CMake** and **Qt 6** on top of the open-source Prism Launcher codebase.
+
+---
+
+### Security Note
+
+**Offline accounts are not authenticated.** The launcher only creates a local profile - no password or token is ever verified, so anyone using the same username can play *as you* on any server. Use them for single-player and trusted LAN games only; on public servers, sign in with a **Microsoft** or **Ely.by** account, where your identity is actually checked.
 
 ## License
 

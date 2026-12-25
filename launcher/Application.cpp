@@ -1494,7 +1494,9 @@ void Application::messageReceived(const QByteArray& message)
         bool isLoginAtempt = false;
         if (command == "import") {
             QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
+            // AeroMC: compare case-insensitively — QUrl and browsers lowercase URL schemes
+            isLoginAtempt =
+                !url.isEmpty() && normalizeImportUrl(url).scheme().compare(BuildConfig.LAUNCHER_APP_BINARY_NAME, Qt::CaseInsensitive) == 0;
         }
         if (!isLoginAtempt) {
             qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
