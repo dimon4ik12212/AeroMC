@@ -57,16 +57,24 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QCursor>
+#include <QEnterEvent>
 #include <QFileDialog>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QIcon>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLayout>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPen>
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QStatusBar>
@@ -75,7 +83,10 @@
 #include <QToolButton>
 #include <QWidget>
 #include <QWidgetAction>
+#include <QWindow>
+#include <functional>
 #include <memory>
+#include <utility>
 
 #include <BaseInstance.h>
 #include <BuildConfig.h>
@@ -141,6 +152,279 @@
 #include "MMCTime.h"
 
 namespace {
+constexpr int s_titleBarHeight = 36;
+constexpr int s_resizeMargin = 5;
+
+// AeroMC: compact custom title bar button (minimize / maximize / restore / close)
+class AeroWindowButton : public QAbstractButton {
+   public:
+    enum class Kind { Minimize, Maximize, Restore, Close };
+
+    explicit AeroWindowButton(Kind kind, QWidget* parent = nullptr) : QAbstractButton(parent), m_kind(kind)
+    {
+        setFocusPolicy(Qt::NoFocus);
+        setCursor(Qt::ArrowCursor);
+        setFixedSize(38, 28);
+    }
+
+    void setKind(Kind kind)
+    {
+        if (m_kind == kind) {
+            return;
+        }
+        m_kind = kind;
+        update();
+    }
+
+    QSize sizeHint() const override { return QSize(38, 28); }
+
+   protected:
+    void enterEvent(QEnterEvent* event) override
+    {
+        QAbstractButton::enterEvent(event);
+        update();
+    }
+
+    void leaveEvent(QEvent* event) override
+    {
+        QAbstractButton::leaveEvent(event);
+        update();
+    }
+
+    void paintEvent(QPaintEvent* event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+
+        const QRectF buttonRect = QRectF(rect()).adjusted(2.0, 1.0, -2.0, -1.0);
+        const bool hovered = underMouse();
+        const bool pressed = isDown();
+        QColor foreground = palette().color(QPalette::WindowText);
+
+        if (hovered || pressed) {
+            QColor background;
+            if (m_kind == Kind::Close) {
+                background = QColor(pressed ? QStringLiteral("#c93c41") : QStringLiteral("#e5484d"));
+                foreground = Qt::white;
+            } else {
+                background = palette().color(QPalette::Highlight);
+                background.setAlphaF(pressed ? 0.28 : 0.16);
+            }
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(background);
+            painter.drawRoundedRect(buttonRect, 6.0, 6.0);
+        }
+
+        QPen pen(foreground, 1.5);
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+
+        const QPointF center = buttonRect.center();
+        switch (m_kind) {
+            case Kind::Minimize:
+                painter.drawLine(QPointF(center.x() - 4.0, center.y() + 1.0), QPointF(center.x() + 4.0, center.y() + 1.0));
+                break;
+            case Kind::Maximize:
+                painter.drawRoundedRect(QRectF(center.x() - 4.0, center.y() - 4.0, 8.0, 8.0), 1.2, 1.2);
+                break;
+            case Kind::Restore:
+                painter.drawLine(QPointF(center.x() - 2.0, center.y() - 4.0), QPointF(center.x() + 3.0, center.y() - 4.0));
+                painter.drawLine(QPointF(center.x() + 3.0, center.y() - 4.0), QPointF(center.x() + 3.0, center.y() + 1.0));
+                painter.drawRoundedRect(QRectF(center.x() - 4.0, center.y() - 2.0, 6.5, 6.5), 1.2, 1.2);
+                break;
+            case Kind::Close:
+                painter.drawLine(QPointF(center.x() - 4.0, center.y() - 4.0), QPointF(center.x() + 4.0, center.y() + 4.0));
+                painter.drawLine(QPointF(center.x() + 4.0, center.y() - 4.0), QPointF(center.x() - 4.0, center.y() + 4.0));
+                break;
+        }
+    }
+
+   private:
+    Kind m_kind;
+};
+
+// AeroMC: frameless title bar with drag, double-click maximize/restore and window controls
+class AeroTitleBar : public QWidget {
+   public:
+    AeroTitleBar(QWidget* parent,
+                 const QIcon& icon,
+                 std::function<void()> onMinimize,
+                 std::function<void()> onMaximize,
+                 std::function<void()> onClose)
+        : QWidget(parent), m_onMaximize(std::move(onMaximize))
+    {
+        setObjectName(QStringLiteral("aeroTitleBar"));
+        setAttribute(Qt::WA_StyledBackground, true);
+        setFixedHeight(s_titleBarHeight);
+
+        auto* layout = new QHBoxLayout(this);
+        layout->setContentsMargins(10, 4, 6, 4);
+        layout->setSpacing(6);
+
+        auto* logo = new QLabel(this);
+        logo->setObjectName(QStringLiteral("aeroTitleLogo"));
+        logo->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        const QPixmap logoPixmap = icon.pixmap(QSize(16, 16));
+        if (!logoPixmap.isNull()) {
+            logo->setPixmap(logoPixmap);
+        }
+        layout->addWidget(logo);
+
+        auto* titleLabel = new QLabel(QStringLiteral("AeroMC"), this);
+        titleLabel->setObjectName(QStringLiteral("aeroTitleLabel"));
+        titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        layout->addWidget(titleLabel);
+
+        // A stretch item keeps the drag area free of child widgets that would pick up the QSS background
+        layout->addStretch(1);
+
+        m_minimizeButton = new AeroWindowButton(AeroWindowButton::Kind::Minimize, this);
+        m_minimizeButton->setObjectName(QStringLiteral("aeroMinimizeButton"));
+        connect(m_minimizeButton, &QAbstractButton::clicked, this, [onMinimize = std::move(onMinimize)] {
+            if (onMinimize) {
+                onMinimize();
+            }
+        });
+        layout->addWidget(m_minimizeButton);
+
+        m_maximizeButton = new AeroWindowButton(AeroWindowButton::Kind::Maximize, this);
+        m_maximizeButton->setObjectName(QStringLiteral("aeroMaximizeButton"));
+        connect(m_maximizeButton, &QAbstractButton::clicked, this, [this] {
+            if (m_onMaximize) {
+                m_onMaximize();
+            }
+        });
+        layout->addWidget(m_maximizeButton);
+
+        m_closeButton = new AeroWindowButton(AeroWindowButton::Kind::Close, this);
+        m_closeButton->setObjectName(QStringLiteral("aeroCloseButton"));
+        connect(m_closeButton, &QAbstractButton::clicked, this, [onClose = std::move(onClose)] {
+            if (onClose) {
+                onClose();
+            }
+        });
+        layout->addWidget(m_closeButton);
+
+        if (parentWidget() != nullptr) {
+            parentWidget()->installEventFilter(this);
+        }
+        updateMaximizeButton();
+    }
+
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == parentWidget() &&
+            (event->type() == QEvent::WindowStateChange || event->type() == QEvent::Show || event->type() == QEvent::LanguageChange)) {
+            updateMaximizeButton();
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            m_pressed = true;
+            m_dragging = false;
+            m_dragOffset = event->globalPosition().toPoint() - window()->frameGeometry().topLeft();
+            event->accept();
+            return;
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        if (!m_pressed || !(event->buttons() & Qt::LeftButton)) {
+            QWidget::mouseMoveEvent(event);
+            return;
+        }
+
+        const QPoint globalPos = event->globalPosition().toPoint();
+        QWidget* topLevel = window();
+        if (!m_dragging) {
+            const QPoint moved = globalPos - (topLevel->frameGeometry().topLeft() + m_dragOffset);
+            if (moved.manhattanLength() < QApplication::startDragDistance()) {
+                return;
+            }
+            m_dragging = true;
+            if (topLevel->isMaximized() || topLevel->isFullScreen()) {
+                const qreal relativeX = width() > 0 ? qreal(event->position().x()) / qreal(width()) : 0.5;
+                topLevel->showNormal();
+                const QRect restored = topLevel->frameGeometry();
+                const int offsetX = qBound(0, qRound(relativeX * restored.width()), qMax(0, restored.width() - 1));
+                const int offsetY = qBound(0, qRound(event->position().y()), qMax(0, s_titleBarHeight - 1));
+                m_dragOffset = QPoint(offsetX, offsetY);
+            }
+            setCursor(Qt::ClosedHandCursor);
+        }
+
+        const QPoint target = globalPos - m_dragOffset;
+        if (target != topLevel->frameGeometry().topLeft()) {
+            topLevel->move(target);
+        }
+        event->accept();
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            m_pressed = false;
+            m_dragging = false;
+            unsetCursor();
+            event->accept();
+            return;
+        }
+        QWidget::mouseReleaseEvent(event);
+    }
+
+    void mouseDoubleClickEvent(QMouseEvent* event) override
+    {
+        if (event->button() == Qt::LeftButton) {
+            if (m_onMaximize) {
+                m_onMaximize();
+            }
+            event->accept();
+            return;
+        }
+        QWidget::mouseDoubleClickEvent(event);
+    }
+
+   private:
+    void updateMaximizeButton()
+    {
+        if (m_maximizeButton == nullptr) {
+            return;
+        }
+        const bool maximized = window()->isMaximized() || window()->isFullScreen();
+        m_maximizeButton->setKind(maximized ? AeroWindowButton::Kind::Restore : AeroWindowButton::Kind::Maximize);
+        const QString maximizeTooltip = maximized ? QObject::tr("Restore") : QObject::tr("Maximize");
+        m_maximizeButton->setToolTip(maximizeTooltip);
+        m_maximizeButton->setAccessibleName(maximizeTooltip);
+        if (m_minimizeButton != nullptr) {
+            const QString minimizeTooltip = QObject::tr("Minimize");
+            m_minimizeButton->setToolTip(minimizeTooltip);
+            m_minimizeButton->setAccessibleName(minimizeTooltip);
+        }
+        if (m_closeButton != nullptr) {
+            const QString closeTooltip = QObject::tr("Close");
+            m_closeButton->setToolTip(closeTooltip);
+            m_closeButton->setAccessibleName(closeTooltip);
+        }
+    }
+
+    AeroWindowButton* m_minimizeButton = nullptr;
+    AeroWindowButton* m_maximizeButton = nullptr;
+    AeroWindowButton* m_closeButton = nullptr;
+    std::function<void()> m_onMaximize;
+    QPoint m_dragOffset;
+    bool m_pressed = false;
+    bool m_dragging = false;
+};
+
 QString profileInUseFilter(const QString& profile, bool used)
 {
     if (used) {
@@ -161,31 +445,56 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     setAccessibleName(BuildConfig.LAUNCHER_DISPLAYNAME);
 #endif
 
+    // AeroMC: frameless window with a compact custom title bar at the very top
+    {
+        setWindowFlag(Qt::FramelessWindowHint, true);
+        // QMainWindowLayout lays out toolbars and the menu bar inside QWidget::contentsRect(), so the
+        // top contents margin keeps a free strip for the title bar above every dock area.
+        setContentsMargins(0, s_titleBarHeight, 0, 0);
+        m_titleBar = new AeroTitleBar(
+            this, APPLICATION->logo(), [this] { showMinimized(); }, [this] { toggleMaximize(); }, [this] { close(); });
+        m_titleBar->setGeometry(0, 0, width(), s_titleBarHeight);
+        m_titleBar->raise();
+        qApp->installEventFilter(this);
+    }
+
     // instance toolbar stuff
     {
+        // AeroMC: the instance panel lives on the left and is always locked in place
+        ui->instanceToolBar->setAllowedAreas(Qt::LeftToolBarArea);
+        ui->instanceToolBar->setMovable(false);
+        ui->instanceToolBar->setFloatable(false);
+        addToolBar(Qt::LeftToolBarArea, ui->instanceToolBar);
+
         connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
 
         // FIXME: why doesn't this work when done in the UI file?
-        ui->instanceToolBar->setMinimumWidth(120);
+        ui->instanceToolBar->setMinimumWidth(200);
 
         // if you try to add a widget to a toolbar in a .ui file
         // qt designer will delete it when you save the file >:(
         // HACK: the toolbar interferes with the sizing for some reason
         auto* infoWidget = new QWidget(this);
+        infoWidget->setObjectName(QStringLiteral("instanceInfoWidget"));
+        infoWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto* infoLayout = new QVBoxLayout(infoWidget);
-        infoLayout->setContentsMargins(2, 0, 2, 0);
+        infoLayout->setContentsMargins(8, 10, 8, 8);
+        infoLayout->setSpacing(6);
+        infoLayout->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
 
         m_changeIconButton = new QToolButton(infoWidget);
         m_changeIconButton->setObjectName(QStringLiteral("changeIconButton"));
-        m_changeIconButton->setIconSize({ ui->instanceToolBar->minimumWidth(), 80 });
+        m_changeIconButton->setIconSize(QSize(96, 96));
+        m_changeIconButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
         m_changeIconButton->setAutoRaise(true);
         updateInstanceToolIcon("default");
-        m_changeIconButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        m_changeIconButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         connect(m_changeIconButton, &QToolButton::clicked, this, &MainWindow::on_actionChangeInstIcon_triggered);
-        infoLayout->addWidget(m_changeIconButton);
+        infoLayout->addWidget(m_changeIconButton, 0, Qt::AlignHCenter);
 
         m_nameLabel = new EditableLabel(infoWidget);
         m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
+        m_nameLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         m_nameLabel->setText(tr("No Instance Selected"));
         connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
             if (m_selectedInstance == nullptr) {
@@ -203,12 +512,24 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             m_nameLabel->setText(m_selectedInstance->name());
         });
 
-        infoLayout->addWidget(m_nameLabel);
+        infoLayout->addWidget(m_nameLabel, 0, Qt::AlignHCenter);
 
         m_instanceInfoWidget = ui->instanceToolBar->insertWidgetBefore(ui->actionLaunchInstance, infoWidget);
         Q_ASSERT(m_instanceInfoWidget != nullptr);
 
         m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
+
+        // AeroMC: left-align all action buttons (icon + label) below the instance header
+        const auto toolBarActions = ui->instanceToolBar->actions();
+        for (QAction* action : toolBarActions) {
+            auto* button = qobject_cast<QToolButton*>(ui->instanceToolBar->widgetForAction(action));
+            if (button == nullptr) {
+                continue;
+            }
+            button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            button->setProperty("_kde_toolButton_alignment", Qt::AlignLeft);
+        }
     }
 
     // set action menus
@@ -239,6 +560,41 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         exportInstanceMenu->addAction(ui->actionExportInstanceMrPack);
         exportInstanceMenu->addAction(ui->actionExportInstanceFlamePack);
         ui->actionExportInstance->setMenu(exportInstanceMenu);
+    }
+
+    // AeroMC: compact status strip directly under the main toolbar
+    {
+        m_statusStripBar = new QToolBar(this);
+        m_statusStripBar->setObjectName(QStringLiteral("aeroStatusStripBar"));
+        m_statusStripBar->setWindowTitle(tr("Status"));
+        m_statusStripBar->setAllowedAreas(Qt::TopToolBarArea);
+        m_statusStripBar->setMovable(false);
+        m_statusStripBar->setFloatable(false);
+
+        auto* strip = new QWidget(m_statusStripBar);
+        strip->setObjectName(QStringLiteral("aeroStatusStrip"));
+        strip->setAttribute(Qt::WA_StyledBackground, true);
+        strip->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        auto* stripLayout = new QHBoxLayout(strip);
+        stripLayout->setContentsMargins(1, 4, 0, 4);
+        stripLayout->setSpacing(0);
+
+        auto* statusAccent = new QFrame(strip);
+        statusAccent->setObjectName(QStringLiteral("aeroStatusAccent"));
+        statusAccent->setFrameShape(QFrame::NoFrame);
+        statusAccent->setFixedWidth(3);
+        statusAccent->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        stripLayout->addWidget(statusAccent);
+
+        m_statusInfoLabel = new QLabel(strip);
+        m_statusInfoLabel->setObjectName(QStringLiteral("aeroStatusInfoLabel"));
+        m_statusInfoLabel->setTextFormat(Qt::PlainText);
+        stripLayout->addWidget(m_statusInfoLabel);
+
+        m_statusStripBar->addWidget(strip);
+        addToolBarBreak(Qt::TopToolBarArea);
+        addToolBar(Qt::TopToolBarArea, m_statusStripBar);
+        updateStatusStrip();
     }
 
     // hide, disable and show stuff
@@ -328,6 +684,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
             m_snowfallOverlay->start();  // seeds flakes, show() + raise(), starts the timer
         } else {
             m_snowfallOverlay->hide();
+        }
+        if (m_titleBar != nullptr) {
+            m_titleBar->raise();
         }
     }
 
@@ -458,6 +817,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // removing this looks stupid
     view->setFocus();
 
+    updateStatusStrip();
     retranslateUi();
 }
 
@@ -502,6 +862,8 @@ void MainWindow::retranslateUi()
         if (action->toolTip().contains("%1"))
             action->setToolTip(action->toolTip().arg(BuildConfig.LAUNCHER_DISPLAYNAME));
     }
+
+    updateStatusStrip();
 }
 
 MainWindow::~MainWindow() {}
@@ -510,6 +872,10 @@ QMenu* MainWindow::createPopupMenu()
 {
     QMenu* filteredMenu = QMainWindow::createPopupMenu();
     filteredMenu->removeAction(ui->mainToolBar->toggleViewAction());
+    // AeroMC: the status strip is always visible and must not be toggleable from the toolbar menu
+    if (m_statusStripBar != nullptr) {
+        filteredMenu->removeAction(m_statusStripBar->toggleViewAction());
+    }
 
     filteredMenu->addAction(ui->actionToggleStatusBar);
     filteredMenu->addAction(ui->actionLockToolbars);
@@ -524,6 +890,233 @@ void MainWindow::resizeEvent(QResizeEvent* event)
         m_snowfallOverlay->setGeometry(rect());
         m_snowfallOverlay->raise();
     }
+    if (m_titleBar != nullptr) {
+        m_titleBar->setGeometry(0, 0, width(), s_titleBarHeight);
+        m_titleBar->raise();
+    }
+    updateStatusStrip();
+}
+
+void MainWindow::toggleMaximize()
+{
+    if (isMaximized() || isFullScreen()) {
+        showNormal();
+    } else {
+        showMaximized();
+    }
+}
+
+void MainWindow::updateStatusStrip()
+{
+    if (m_statusInfoLabel == nullptr) {
+        return;
+    }
+
+    QString status = tr("Ready");
+    QString hint = tr("Select an instance to get started, or double-click one to launch.");
+    if (m_selectedInstance != nullptr) {
+        if (m_selectedInstance->isRunning()) {
+            status = tr("Running: %1").arg(m_selectedInstance->name());
+        } else {
+            status = tr("Selected: %1").arg(m_selectedInstance->name());
+        }
+        const QString description = m_selectedInstance->getStatusbarDescription();
+        if (!description.isEmpty()) {
+            hint = description;
+        }
+    }
+
+    const QString bullet = QString(QChar(0x2022));
+    const QString fullStatus = QStringLiteral("AeroMC v2.0 %1 %2").arg(bullet, status);
+    // AeroMC: keep the status badge compact by eliding long instance names instead of widening the strip
+    const int availableWidth = qMax(120, width() - 80);
+    m_statusInfoLabel->setText(m_statusInfoLabel->fontMetrics().elidedText(fullStatus, Qt::ElideRight, availableWidth));
+    m_statusInfoLabel->setToolTip(fullStatus + QStringLiteral("\n") + hint);
+}
+
+Qt::Edges MainWindow::resizeEdgesAt(const QPoint& globalPos) const
+{
+    if (isMaximized() || isFullScreen() || isMinimized() || !isVisible()) {
+        return Qt::Edges();
+    }
+
+    const QRect frame = frameGeometry();
+    if (!frame.contains(globalPos)) {
+        return Qt::Edges();
+    }
+
+    Qt::Edges edges;
+    if (globalPos.x() - frame.left() < s_resizeMargin + 1) {
+        edges |= Qt::LeftEdge;
+    }
+    if (frame.right() - globalPos.x() < s_resizeMargin + 1) {
+        edges |= Qt::RightEdge;
+    }
+    if (globalPos.y() - frame.top() < s_resizeMargin + 1) {
+        edges |= Qt::TopEdge;
+    }
+    if (frame.bottom() - globalPos.y() < s_resizeMargin + 1) {
+        edges |= Qt::BottomEdge;
+    }
+    return edges;
+}
+
+void MainWindow::updateResizeCursor(Qt::Edges edges)
+{
+    Qt::CursorShape shape = Qt::ArrowCursor;
+    const bool left = edges.testFlag(Qt::LeftEdge);
+    const bool right = edges.testFlag(Qt::RightEdge);
+    const bool top = edges.testFlag(Qt::TopEdge);
+    const bool bottom = edges.testFlag(Qt::BottomEdge);
+    if ((left && top) || (right && bottom)) {
+        shape = Qt::SizeFDiagCursor;
+    } else if ((right && top) || (left && bottom)) {
+        shape = Qt::SizeBDiagCursor;
+    } else if (left || right) {
+        shape = Qt::SizeHorCursor;
+    } else if (top || bottom) {
+        shape = Qt::SizeVerCursor;
+    }
+
+    if (shape == Qt::ArrowCursor) {
+        restoreResizeCursor();
+        return;
+    }
+    if (m_resizeCursorActive && m_resizeCursorShape == shape) {
+        return;
+    }
+    if (m_resizeCursorActive) {
+        QApplication::restoreOverrideCursor();
+    }
+    QApplication::setOverrideCursor(QCursor(shape));
+    m_resizeCursorActive = true;
+    m_resizeCursorShape = shape;
+}
+
+void MainWindow::restoreResizeCursor()
+{
+    if (!m_resizeCursorActive) {
+        return;
+    }
+    QApplication::restoreOverrideCursor();
+    m_resizeCursorActive = false;
+    m_resizeCursorShape = Qt::ArrowCursor;
+}
+
+void MainWindow::finishManualResize()
+{
+    if (!m_manualResize) {
+        return;
+    }
+    if (QWidget::mouseGrabber() == this) {
+        releaseMouse();
+    }
+    m_manualResize = false;
+    m_resizeEdges = Qt::Edges();
+    m_resizeStartGeometry = QRect();
+    m_resizeStartGlobalPos = QPoint();
+    m_resizeMinimumSize = QSize();
+}
+
+void MainWindow::applyManualResize(const QPoint& globalPos)
+{
+    if (!m_manualResize) {
+        return;
+    }
+
+    const QPoint delta = globalPos - m_resizeStartGlobalPos;
+    QRect next = m_resizeStartGeometry;
+    const QSize minSize = m_resizeMinimumSize.expandedTo(QSize(320, 240));
+    if (m_resizeEdges & Qt::LeftEdge) {
+        next.setLeft(qMin(m_resizeStartGeometry.right() - minSize.width() + 1, m_resizeStartGeometry.left() + delta.x()));
+    }
+    if (m_resizeEdges & Qt::RightEdge) {
+        next.setRight(qMax(m_resizeStartGeometry.left() + minSize.width() - 1, m_resizeStartGeometry.right() + delta.x()));
+    }
+    if (m_resizeEdges & Qt::TopEdge) {
+        next.setTop(qMin(m_resizeStartGeometry.bottom() - minSize.height() + 1, m_resizeStartGeometry.top() + delta.y()));
+    }
+    if (m_resizeEdges & Qt::BottomEdge) {
+        next.setBottom(qMax(m_resizeStartGeometry.top() + minSize.height() - 1, m_resizeStartGeometry.bottom() + delta.y()));
+    }
+    if (next != geometry()) {
+        setGeometry(next);
+    }
+}
+
+bool MainWindow::handleFramelessMouseEvent(QObject* obj, QEvent* event)
+{
+    if (!(windowFlags() & Qt::FramelessWindowHint) || !isVisible()) {
+        restoreResizeCursor();
+        return false;
+    }
+
+    if (m_manualResize) {
+        if (event->type() == QEvent::MouseMove) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(event);
+            if (mouseEvent->buttons() & Qt::LeftButton) {
+                applyManualResize(mouseEvent->globalPosition().toPoint());
+                return true;
+            }
+            finishManualResize();
+            updateResizeCursor(resizeEdgesAt(mouseEvent->globalPosition().toPoint()));
+            return true;
+        } else if (event->type() == QEvent::MouseButtonRelease) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(event);
+            if (mouseEvent->button() == Qt::LeftButton) {
+                finishManualResize();
+                updateResizeCursor(resizeEdgesAt(mouseEvent->globalPosition().toPoint()));
+                return true;
+            }
+            return false;
+        }
+    }
+
+    if (event->type() == QEvent::Leave) {
+        if (!m_manualResize && !frameGeometry().contains(QCursor::pos())) {
+            restoreResizeCursor();
+        }
+        return false;
+    }
+
+    auto* widget = qobject_cast<QWidget*>(obj);
+    if (widget == nullptr) {
+        return false;
+    }
+    if (widget->window() != this) {
+        restoreResizeCursor();
+        return false;
+    }
+
+    auto* mouseEvent = static_cast<QMouseEvent*>(event);
+    if (event->type() == QEvent::MouseMove) {
+        if ((mouseEvent->buttons() & Qt::LeftButton) == 0) {
+            updateResizeCursor(resizeEdgesAt(mouseEvent->globalPosition().toPoint()));
+        }
+        return false;
+    }
+
+    if (event->type() == QEvent::MouseButtonPress && mouseEvent->button() == Qt::LeftButton) {
+        const Qt::Edges edges = resizeEdgesAt(mouseEvent->globalPosition().toPoint());
+        if (edges != Qt::Edges()) {
+            restoreResizeCursor();
+            if (QWindow* handle = windowHandle(); handle != nullptr && handle->startSystemResize(edges)) {
+                return true;
+            }
+            m_manualResize = true;
+            m_resizeEdges = edges;
+            m_resizeStartGeometry = geometry();
+            m_resizeStartGlobalPos = mouseEvent->globalPosition().toPoint();
+            m_resizeMinimumSize = minimumSizeHint().expandedTo(minimumSize()).expandedTo(QSize(320, 240));
+            updateResizeCursor(edges);
+            // the press event is consumed by this filter, so take the mouse grab explicitly
+            if (QWidget::mouseGrabber() == nullptr) {
+                grabMouse();
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 void MainWindow::setStatusBarVisibility(bool state)
@@ -534,7 +1127,8 @@ void MainWindow::setStatusBarVisibility(bool state)
 void MainWindow::lockToolbars(bool state)
 {
     ui->mainToolBar->setMovable(!state);
-    ui->instanceToolBar->setMovable(!state);
+    // AeroMC: the instance panel is fixed on the left and is never made movable
+    ui->instanceToolBar->setMovable(false);
     ui->newsToolBar->setMovable(!state);
     APPLICATION->settings()->set("ToolbarsLocked", state);
 }
@@ -814,6 +1408,20 @@ void MainWindow::defaultAccountChanged()
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
+    if (m_titleBar != nullptr) {
+        switch (ev->type()) {
+            case QEvent::MouseMove:
+            case QEvent::MouseButtonPress:
+            case QEvent::MouseButtonRelease:
+            case QEvent::Leave:
+                if (handleFramelessMouseEvent(obj, ev)) {
+                    return true;
+                }
+                break;
+            default:
+                break;
+        }
+    }
     if (obj == view) {
         if (ev->type() == QEvent::KeyPress) {
             secretEventFilter->input(ev);
@@ -1488,6 +2096,7 @@ void MainWindow::globalSettingsClosed()
     updateLaunchButton();
     updateThemeMenu();
     updateStatusCenter();
+    updateStatusStrip();
     updateCatState();
 
     // AeroMC: apply snowfall effect setting live
@@ -1497,6 +2106,9 @@ void MainWindow::globalSettingsClosed()
         } else {
             m_snowfallOverlay->stop();   // stops the timer and clears the frozen frame
             m_snowfallOverlay->hide();
+        }
+        if (m_titleBar != nullptr) {
+            m_titleBar->raise();
         }
     }
 
@@ -1753,6 +2365,9 @@ void MainWindow::on_actionScreenshots_triggered()
 
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    finishManualResize();
+    restoreResizeCursor();
+
     // Save the window state and geometry.
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
     APPLICATION->settings()->set("MainWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
@@ -1764,6 +2379,11 @@ void MainWindow::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange) {
         retranslateUi();
+    } else if (event->type() == QEvent::WindowStateChange) {
+        if (isMinimized() || isMaximized() || isFullScreen()) {
+            finishManualResize();
+            restoreResizeCursor();
+        }
     }
     QMainWindow::changeEvent(event);
 }
@@ -1771,10 +2391,34 @@ void MainWindow::changeEvent(QEvent* event)
 void MainWindow::showEvent(QShowEvent* event)
 {
     QMainWindow::showEvent(event);
+    // AeroMC: the instance panel is always locked to the left, even after restoring saved window state
+    if (toolBarArea(ui->instanceToolBar) != Qt::LeftToolBarArea) {
+        addToolBar(Qt::LeftToolBarArea, ui->instanceToolBar);
+    }
+    ui->instanceToolBar->setMovable(false);
     // AeroMC: the saved window state may re-enable the news toolbar - keep the Prism news feed hidden
     if (ui->newsToolBar != nullptr) {
         ui->newsToolBar->hide();
     }
+    // AeroMC: keep the custom title bar on top and the status strip directly below the main toolbar
+    if (m_titleBar != nullptr) {
+        m_titleBar->setGeometry(0, 0, width(), s_titleBarHeight);
+        m_titleBar->raise();
+    }
+    if (m_statusStripBar != nullptr) {
+        const bool wrongArea = toolBarArea(m_statusStripBar) != Qt::TopToolBarArea;
+        const bool missingBreak =
+            toolBarArea(ui->mainToolBar) == Qt::TopToolBarArea && !toolBarBreak(m_statusStripBar);
+        if (wrongArea || missingBreak) {
+            removeToolBar(m_statusStripBar);
+            addToolBarBreak(Qt::TopToolBarArea);
+            addToolBar(Qt::TopToolBarArea, m_statusStripBar);
+        }
+        m_statusStripBar->setMovable(false);
+        m_statusStripBar->setFloatable(false);
+        m_statusStripBar->show();
+    }
+    updateStatusStrip();
     // AeroMC: while the main window is visible we are in the main menu
     if (auto* rpc = APPLICATION->discordRPC(); rpc != nullptr) {
         rpc->start();
@@ -1876,6 +2520,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
 
         connect(m_selectedInstance, &BaseInstance::runningStatusChanged, this, &MainWindow::refreshCurrentInstance);
         connect(m_selectedInstance, &BaseInstance::profilerChanged, this, &MainWindow::refreshCurrentInstance);
+        updateStatusStrip();
     } else {
         APPLICATION->settings()->set("SelectedInstance", QString());
         selectionBad();
@@ -1902,6 +2547,7 @@ void MainWindow::selectionBad()
     // start by reseting everything...
     m_selectedInstance = nullptr;
     m_statusLeft->setText(tr("No instance selected"));
+    updateStatusStrip();
 
     statusBar()->clearMessage();
     ui->instanceToolBar->setEnabled(false);

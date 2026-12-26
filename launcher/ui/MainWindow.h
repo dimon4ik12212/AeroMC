@@ -51,6 +51,7 @@ class LaunchController;
 class NewsChecker;
 class QLabel;
 class QTextEdit;
+class QToolBar;
 class QToolButton;
 class InstanceProxyModel;
 class MinecraftInstance;
@@ -239,6 +240,16 @@ class MainWindow : public QMainWindow {
 
     void updateInstanceToolBarOrientation(Qt::Orientation orientation);
 
+    // AeroMC: frameless custom title bar, edge resizing and status strip
+    void toggleMaximize();
+    void updateStatusStrip();
+    bool handleFramelessMouseEvent(QObject* obj, QEvent* event);
+    Qt::Edges resizeEdgesAt(const QPoint& globalPos) const;
+    void updateResizeCursor(Qt::Edges edges);
+    void restoreResizeCursor();
+    void applyManualResize(const QPoint& globalPos);
+    void finishManualResize();
+
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
     void setCatBackground(bool enabled);
     void updateCatState();
@@ -266,6 +277,19 @@ class MainWindow : public QMainWindow {
     QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
+    QWidget* m_titleBar = nullptr;
+    QToolBar* m_statusStripBar = nullptr;
+    QLabel* m_statusInfoLabel = nullptr;
+
+    // AeroMC: frameless window edge resizing state
+    Qt::Edges m_resizeEdges = Qt::Edges();
+    QRect m_resizeStartGeometry;
+    QPoint m_resizeStartGlobalPos;
+    QSize m_resizeMinimumSize;
+    Qt::CursorShape m_resizeCursorShape = Qt::ArrowCursor;
+    bool m_resizeCursorActive = false;
+    bool m_manualResize = false;
+
     KonamiCode* secretEventFilter = nullptr;
     SnowfallOverlay* m_snowfallOverlay = nullptr;
     // AeroMC: Aero Boost - how many running games asked for the animations to be paused

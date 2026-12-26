@@ -40,6 +40,8 @@
 #include <QDebug>
 #include <QModelIndex>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPolygonF>
 #include <QtMath>
 #include <utility>
 
@@ -146,94 +148,79 @@ VisualGroup::HitResults VisualGroup::hitScan(const QPoint& pos) const
 void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& option) const
 {
     const QString& iconKey = APPLICATION->instances()->getGroupIconKey(text);
-    bool hasIcon = !iconKey.isEmpty();
+    const bool hasIcon = !iconKey.isEmpty();
 
-    QRect optRect = option.rect;
-    optRect.setTop(optRect.top() + 7);
+    // AeroMC: rounded collapsible group header card
+    const QRect headerRect(option.rect.left(), option.rect.top() + 2, option.rect.width(), qMax(1, headerHeight() - 4));
+    const QRectF cardRect = QRectF(headerRect).adjusted(0.5, 0.5, -0.5, -0.5);
+    QPainterPath cardPath;
+    cardPath.addRoundedRect(cardRect, 8.0, 8.0);
+
+    QColor cardColor = option.palette.color(QPalette::Button);
+    cardColor.setAlpha(collapsed ? 232 : 214);
+    const QColor accentColor = option.palette.color(QPalette::Highlight);
+    const QColor textColor = option.palette.color(QPalette::Text);
+
+    QColor borderColor = textColor;
+    borderColor.setAlpha(36);
+    if (collapsed) {
+        borderColor = accentColor;
+        borderColor.setAlpha(95);
+    }
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(QPen(borderColor, 1.0));
+    painter->setBrush(cardColor);
+    painter->drawPath(cardPath);
+
     QFont font(QApplication::font());
     font.setBold(true);
-    const QFontMetrics fontMetrics = QFontMetrics(font);
+    const QFontMetrics fontMetrics(font);
     painter->setFont(font);
 
-    QPen pen;
-    pen.setWidth(2);
-    QColor penColor = option.palette.text().color();
-    penColor.setAlphaF(0.6f);
-    pen.setColor(penColor);
-    painter->setPen(pen);
-    painter->setRenderHint(QPainter::Antialiasing);
+    const int centerY = headerRect.center().y();
+    const int arrowX = headerRect.left() + 16;
 
-    // sizes and offsets, to keep things consistent below
-    const int arrowOffsetLeft = fontMetrics.height() / 2 + 7;
-    const int iconOffsetLeft = arrowOffsetLeft * 2;
-    const int textOffsetLeft = hasIcon ? iconOffsetLeft * 2 - fontMetrics.height() / 2 : iconOffsetLeft;
-    const int centerHeight = optRect.top() + fontMetrics.height() / 2;
-    const int iconSize = fontMetrics.height() * 1.2;
-    const QString& textToDraw = text.isEmpty() ? QObject::tr("Ungrouped") : text;
-
-    // BEGIN: arrow
+    // arrow indicator (chevron)
     {
-        constexpr int arrowSize = 6;
-        QPolygon arrowPolygon;
+        QPolygonF arrowPolygon;
         if (collapsed) {
-            arrowPolygon << QPoint(arrowOffsetLeft - arrowSize / 2, centerHeight - arrowSize)
-                         << QPoint(arrowOffsetLeft + arrowSize / 2, centerHeight)
-                         << QPoint(arrowOffsetLeft - arrowSize / 2, centerHeight + arrowSize);
-            painter->drawPolyline(arrowPolygon);
+            arrowPolygon << QPointF(arrowX - 2.5, centerY - 4.0) << QPointF(arrowX + 2.5, centerY)
+                         << QPointF(arrowX - 2.5, centerY + 4.0);
         } else {
-            arrowPolygon << QPoint(arrowOffsetLeft - arrowSize, centerHeight - arrowSize / 2)
-                         << QPoint(arrowOffsetLeft, centerHeight + arrowSize / 2)
-                         << QPoint(arrowOffsetLeft + arrowSize, centerHeight - arrowSize / 2);
-            painter->drawPolyline(arrowPolygon);
+            arrowPolygon << QPointF(arrowX - 4.0, centerY - 2.5) << QPointF(arrowX, centerY + 2.5)
+                         << QPointF(arrowX + 4.0, centerY - 2.5);
         }
+        painter->setPen(QPen(accentColor, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter->setBrush(Qt::NoBrush);
+        painter->drawPolyline(arrowPolygon);
     }
-    // END: arrow
 
-    // BEGIN: icon
+    const int iconSize = qRound(fontMetrics.height() * 1.2);
+    const int iconX = headerRect.left() + 30;
     if (hasIcon) {
-        QRect iconRect(optRect);
-
-        iconRect.setTop(iconRect.top());
-        iconRect.setLeft(iconOffsetLeft);
-        iconRect.setHeight(iconSize);
-        iconRect.setWidth(iconSize);
-
-        iconRect.moveLeft(iconOffsetLeft);
-        iconRect.moveTop(centerHeight - iconSize / 2);
-
-        QIcon icon = APPLICATION->icons()->getIcon(iconKey);
-        icon.paint(painter, iconRect, Qt::AlignLeft | Qt::AlignVCenter);
+        const QRect iconRect(iconX, centerY - iconSize / 2, iconSize, iconSize);
+        const QIcon icon = APPLICATION->icons()->getIcon(iconKey);
+        icon.paint(painter, iconRect, Qt::AlignCenter);
     }
-    // END: icon
 
-    // BEGIN: text
-    {
-        QRect textRect(optRect);
-        textRect.setTop(textRect.top());
-        textRect.setLeft(textOffsetLeft);
-        textRect.setHeight(fontMetrics.height());
-        textRect.setRight(textRect.right() - 7);
+    const QString textToDraw = text.isEmpty() ? QObject::tr("Ungrouped") : text;
+    const int textX = hasIcon ? iconX + iconSize + 8 : headerRect.left() + 30;
+    const QRect textRect(textX, headerRect.top(), qMax(0, headerRect.right() - textX - 10), headerRect.height());
+    painter->setPen(textColor);
+    painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, textToDraw);
 
-        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, textToDraw);
-    }
-    // END: text
-
-    // BEGIN: horizontal line
-    {
-        penColor.setAlphaF(0.05f);
-        pen.setColor(penColor);
-        painter->setPen(pen);
-        // startPoint is left + arrow + text + space
-        const int startPoint = optRect.left() + fontMetrics.height() +
-                               fontMetrics.size(Qt::AlignLeft | Qt::AlignVCenter, textToDraw).width() + 20 + (hasIcon ? iconSize + 3 : 0);
+    const int lineStart = textX + fontMetrics.horizontalAdvance(textToDraw) + 12;
+    const int lineEnd = headerRect.right() - 12;
+    if (lineEnd > lineStart) {
+        QColor lineColor = textColor;
+        lineColor.setAlpha(28);
         painter->setRenderHint(QPainter::Antialiasing, false);
-        QPolygon polygon;
-        // for some reason the height (yPos) doesn't look centered, so we are adding 1 to the center height
-        const int lineHeight = centerHeight + 1;
-        polygon << QPoint(startPoint, lineHeight) << QPoint(optRect.right() - 3, lineHeight);
-        painter->drawPolyline(polygon);
+        painter->setPen(QPen(lineColor, 1.0));
+        painter->drawLine(lineStart, centerY, lineEnd, centerY);
     }
-    // END: horizontal line
+    painter->restore();
 }
 
 int VisualGroup::totalHeight() const

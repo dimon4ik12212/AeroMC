@@ -38,13 +38,17 @@
 #include <QAccessible>
 #include <QApplication>
 #include <QCache>
+#include <QCursor>
 #include <QDrag>
+#include <QEasingCurve>
 #include <QFont>
+#include <QItemSelection>
 #include <QListView>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPersistentModelIndex>
+#include <QPropertyAnimation>
 #include <QScrollBar>
 #include <QtMath>
 
@@ -65,12 +69,57 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
 
+    // AeroMC: rounded cards with smooth hover/selection highlights
+    viewport()->setMouseTracking(true);
+    viewport()->installEventFilter(this);
+
+    m_hoverAnimation = new QPropertyAnimation(this, "hoverProgress", this);
+    m_hoverAnimation->setDuration(160);
+    m_hoverAnimation->setEasingCurve(QEasingCurve::OutCubic);
+    m_previousHoverAnimation = new QPropertyAnimation(this, "previousHoverProgress", this);
+    m_previousHoverAnimation->setDuration(140);
+    m_previousHoverAnimation->setEasingCurve(QEasingCurve::OutCubic);
+    m_selectionAnimation = new QPropertyAnimation(this, "selectionProgress", this);
+    m_selectionAnimation->setDuration(220);
+    m_selectionAnimation->setEasingCurve(QEasingCurve::OutCubic);
+    m_deselectionAnimation = new QPropertyAnimation(this, "deselectionProgress", this);
+    m_deselectionAnimation->setDuration(180);
+    m_deselectionAnimation->setEasingCurve(QEasingCurve::OutCubic);
+
+    connect(m_previousHoverAnimation, &QPropertyAnimation::finished, this, [this] {
+        m_previousHoveredIndex = QPersistentModelIndex();
+        m_previousHoverProgress = 0.0;
+        viewport()->update();
+    });
+    connect(m_selectionAnimation, &QPropertyAnimation::finished, this, [this] {
+        m_selectingIndex = QPersistentModelIndex();
+        m_selectionProgress = 0.0;
+        viewport()->update();
+    });
+    connect(m_deselectionAnimation, &QPropertyAnimation::finished, this, [this] {
+        m_deselectingIndex = QPersistentModelIndex();
+        m_deselectionProgress = 0.0;
+        viewport()->update();
+    });
+
     // AeroMC: load the custom main menu background (if configured)
     reloadBackgroundImage();
 }
 
 InstanceView::~InstanceView()
 {
+    if (m_hoverAnimation != nullptr) {
+        m_hoverAnimation->stop();
+    }
+    if (m_previousHoverAnimation != nullptr) {
+        m_previousHoverAnimation->stop();
+    }
+    if (m_selectionAnimation != nullptr) {
+        m_selectionAnimation->stop();
+    }
+    if (m_deselectionAnimation != nullptr) {
+        m_deselectionAnimation->stop();
+    }
     qDeleteAll(m_groups);
     m_groups.clear();
     if (m_cat) {
@@ -83,6 +132,204 @@ void InstanceView::setModel(QAbstractItemModel* model)
     QAbstractItemView::setModel(model);
     connect(model, &QAbstractItemModel::modelReset, this, &InstanceView::modelReset);
     connect(model, &QAbstractItemModel::rowsRemoved, this, &InstanceView::rowsRemoved);
+    if (selectionModel() != nullptr) {
+        connect(selectionModel(), &QItemSelectionModel::selectionChanged, this, &InstanceView::handleSelectionChanged);
+    }
+}
+
+qreal InstanceView::hoverAmountForRow(int row) const
+{
+    qreal amount = 0.0;
+    if (m_hoveredIndex.isValid() && m_hoveredIndex.row() == row) {
+        amount = qMax(amount, m_hoverProgress);
+    }
+    if (m_previousHoveredIndex.isValid() && m_previousHoveredIndex.row() == row) {
+        amount = qMax(amount, m_previousHoverProgress);
+    }
+    return qBound<qreal>(0.0, amount, 1.0);
+}
+
+qreal InstanceView::selectionAmountForRow(int row) const
+{
+    if (m_selectingIndex.isValid() && m_selectingIndex.row() == row) {
+        return qBound<qreal>(0.0, m_selectionProgress, 1.0);
+    }
+    if (m_deselectingIndex.isValid() && m_deselectingIndex.row() == row) {
+        return qBound<qreal>(0.0, m_deselectionProgress, 1.0);
+    }
+    if (selectionModel() != nullptr && model() != nullptr) {
+        const QModelIndex index = model()->index(row, 0);
+        if (index.isValid() && selectionModel()->isSelected(index)) {
+            return 1.0;
+        }
+    }
+    return 0.0;
+}
+
+void InstanceView::setHoverProgress(qreal value)
+{
+    value = qBound<qreal>(0.0, value, 1.0);
+    if (m_hoverProgress == value) {
+        return;
+    }
+    m_hoverProgress = value;
+    viewport()->update();
+}
+
+void InstanceView::setPreviousHoverProgress(qreal value)
+{
+    value = qBound<qreal>(0.0, value, 1.0);
+    if (m_previousHoverProgress == value) {
+        return;
+    }
+    m_previousHoverProgress = value;
+    viewport()->update();
+}
+
+void InstanceView::setSelectionProgress(qreal value)
+{
+    value = qBound<qreal>(0.0, value, 1.0);
+    if (m_selectionProgress == value) {
+        return;
+    }
+    m_selectionProgress = value;
+    viewport()->update();
+}
+
+void InstanceView::setDeselectionProgress(qreal value)
+{
+    value = qBound<qreal>(0.0, value, 1.0);
+    if (m_deselectionProgress == value) {
+        return;
+    }
+    m_deselectionProgress = value;
+    viewport()->update();
+}
+
+void InstanceView::setHoveredIndex(const QModelIndex& index)
+{
+    const QModelIndex normalized = (index.isValid() && !isIndexHidden(index)) ? index : QModelIndex();
+    if (m_hoveredIndex == normalized) {
+        return;
+    }
+
+    if (m_animationsPaused) {
+        m_previousHoverAnimation->stop();
+        m_previousHoveredIndex = QPersistentModelIndex();
+        m_previousHoverProgress = 0.0;
+        m_hoverAnimation->stop();
+        m_hoveredIndex = normalized;
+        m_hoverProgress = normalized.isValid() ? 1.0 : 0.0;
+        viewport()->update();
+        return;
+    }
+
+    // AeroMC: moving back onto an item that is still fading out continues from its current amount
+    qreal startProgress = 0.0;
+    if (normalized.isValid() && m_previousHoveredIndex == normalized) {
+        startProgress = m_previousHoverProgress;
+        m_previousHoverAnimation->stop();
+        m_previousHoveredIndex = QPersistentModelIndex();
+        m_previousHoverProgress = 0.0;
+    }
+
+    if (m_hoveredIndex.isValid() && m_hoverProgress > 0.001) {
+        m_previousHoveredIndex = m_hoveredIndex;
+        m_previousHoverProgress = m_hoverProgress;
+        m_previousHoverAnimation->stop();
+        m_previousHoverAnimation->setStartValue(m_previousHoverProgress);
+        m_previousHoverAnimation->setEndValue(0.0);
+        m_previousHoverAnimation->start();
+    }
+
+    m_hoveredIndex = normalized;
+    m_hoverAnimation->stop();
+    if (m_hoveredIndex.isValid()) {
+        m_hoverProgress = startProgress;
+        m_hoverAnimation->setStartValue(startProgress);
+        m_hoverAnimation->setEndValue(1.0);
+        m_hoverAnimation->start();
+    } else {
+        m_hoverProgress = 0.0;
+    }
+    viewport()->update();
+}
+
+void InstanceView::handleSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected)
+{
+    if (m_animationsPaused) {
+        viewport()->update();
+        return;
+    }
+
+    QModelIndex newIndex;
+    const QModelIndexList selectedIndexes = selected.indexes();
+    if (!selectedIndexes.isEmpty()) {
+        newIndex = selectedIndexes.last();
+    }
+    QModelIndex oldIndex;
+    const QModelIndexList deselectedIndexes = deselected.indexes();
+    if (!deselectedIndexes.isEmpty()) {
+        oldIndex = deselectedIndexes.first();
+    }
+
+    // AeroMC: reselecting an item that is still fading out continues from its current fade amount
+    qreal newStart = 0.0;
+    if (newIndex.isValid() && m_deselectingIndex == newIndex) {
+        newStart = m_deselectionProgress;
+        m_deselectionAnimation->stop();
+        m_deselectingIndex = QPersistentModelIndex();
+        m_deselectionProgress = 0.0;
+    }
+
+    if (oldIndex.isValid() && oldIndex != newIndex) {
+        qreal startAmount = 1.0;
+        if (m_selectingIndex == oldIndex) {
+            startAmount = m_selectionProgress;
+            m_selectionAnimation->stop();
+            m_selectingIndex = QPersistentModelIndex();
+            m_selectionProgress = 0.0;
+        }
+        m_deselectingIndex = oldIndex;
+        m_deselectionProgress = qBound<qreal>(0.0, startAmount, 1.0);
+        m_deselectionAnimation->stop();
+        m_deselectionAnimation->setStartValue(m_deselectionProgress);
+        m_deselectionAnimation->setEndValue(0.0);
+        m_deselectionAnimation->start();
+    }
+
+    if (newIndex.isValid()) {
+        if (m_selectingIndex != newIndex) {
+            m_selectionAnimation->stop();
+            m_selectingIndex = newIndex;
+            m_selectionProgress = newStart;
+        }
+        m_selectionAnimation->setStartValue(m_selectionProgress);
+        m_selectionAnimation->setEndValue(1.0);
+        m_selectionAnimation->start();
+    } else if (m_selectingIndex.isValid()) {
+        m_selectionAnimation->stop();
+        m_selectingIndex = QPersistentModelIndex();
+        m_selectionProgress = 0.0;
+    }
+    viewport()->update();
+}
+
+bool InstanceView::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == viewport()) {
+        if (event->type() == QEvent::Leave || event->type() == QEvent::Hide) {
+            setHoveredIndex(QModelIndex());
+        } else if (event->type() == QEvent::Enter) {
+            setHoveredIndex(indexAt(viewport()->mapFromGlobal(QCursor::pos())));
+        } else if (event->type() == QEvent::MouseMove) {
+            auto* mouseEvent = static_cast<QMouseEvent*>(event);
+            if (mouseEvent->buttons() == Qt::NoButton) {
+                setHoveredIndex(indexAt(mouseEvent->position().toPoint()));
+            }
+        }
+    }
+    return QAbstractItemView::eventFilter(watched, event);
 }
 
 void InstanceView::dataChanged([[maybe_unused]] const QModelIndex& topLeft,
@@ -195,6 +442,15 @@ void InstanceView::updateGeometries()
 
     qDeleteAll(m_groups);
     m_groups = cats.values();
+    // AeroMC: clear stale hover state pointing at items hidden by a collapsed group
+    if (m_hoveredIndex.isValid() && isIndexHidden(m_hoveredIndex)) {
+        setHoveredIndex(QModelIndex());
+    }
+    if (m_previousHoveredIndex.isValid() && isIndexHidden(m_previousHoveredIndex)) {
+        m_previousHoverAnimation->stop();
+        m_previousHoveredIndex = QPersistentModelIndex();
+        m_previousHoverProgress = 0.0;
+    }
     updateScrollbar();
     viewport()->update();
 }
@@ -271,6 +527,7 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
     QPoint geometryPos = event->pos() + offset();
 
     QPersistentModelIndex index = indexAt(visualPos);
+    setHoveredIndex(index);
 
     m_pressedIndex = index;
     m_pressedAlreadySelected = selectionModel()->isSelected(m_pressedIndex);
@@ -363,6 +620,7 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
     QPersistentModelIndex index = indexAt(visualPos);
+    setHoveredIndex(index);
 
     VisualGroup::HitResults hitResult;
 
@@ -464,8 +722,32 @@ void InstanceView::reloadBackgroundImage()
 
 void InstanceView::setAnimationPaused(bool paused)
 {
+    if (m_animationsPaused == paused) {
+        return;
+    }
+    m_animationsPaused = paused;
     if (m_cat != nullptr) {
         m_cat->setPaused(paused);
+    }
+    if (paused) {
+        // AeroMC: settle transient hover/selection animations instead of freezing them mid-way
+        m_previousHoverAnimation->stop();
+        m_previousHoveredIndex = QPersistentModelIndex();
+        m_previousHoverProgress = 0.0;
+        m_selectionAnimation->stop();
+        m_deselectionAnimation->stop();
+        m_selectingIndex = QPersistentModelIndex();
+        m_deselectingIndex = QPersistentModelIndex();
+        m_selectionProgress = 0.0;
+        m_deselectionProgress = 0.0;
+        m_hoverAnimation->stop();
+        if (m_hoveredIndex.isValid() && !isIndexHidden(m_hoveredIndex)) {
+            m_hoverProgress = 1.0;
+        } else {
+            m_hoveredIndex = QPersistentModelIndex();
+            m_hoverProgress = 0.0;
+        }
+        viewport()->update();
     }
 }
 

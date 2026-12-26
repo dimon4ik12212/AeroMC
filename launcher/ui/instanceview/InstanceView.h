@@ -36,6 +36,7 @@
 #pragma once
 
 #include <QCache>
+#include <QItemSelection>
 #include <QLineEdit>
 #include <QListView>
 #include <QPixmap>
@@ -48,14 +49,32 @@ struct InstanceViewRoles {
     enum { GroupRole = Qt::UserRole };
 };
 
+class QPropertyAnimation;
+
 class InstanceView : public QAbstractItemView {
     Q_OBJECT
+    Q_PROPERTY(qreal hoverProgress READ hoverProgress WRITE setHoverProgress)
+    Q_PROPERTY(qreal previousHoverProgress READ previousHoverProgress WRITE setPreviousHoverProgress)
+    Q_PROPERTY(qreal selectionProgress READ selectionProgress WRITE setSelectionProgress)
+    Q_PROPERTY(qreal deselectionProgress READ deselectionProgress WRITE setDeselectionProgress)
 
    public:
     InstanceView(QWidget* parent = 0);
     ~InstanceView();
 
     void setModel(QAbstractItemModel* model) override;
+
+    // AeroMC: animated hover/selection amounts used by the rounded instance card delegate
+    qreal hoverAmountForRow(int row) const;
+    qreal selectionAmountForRow(int row) const;
+    qreal hoverProgress() const { return m_hoverProgress; }
+    void setHoverProgress(qreal value);
+    qreal previousHoverProgress() const { return m_previousHoverProgress; }
+    void setPreviousHoverProgress(qreal value);
+    qreal selectionProgress() const { return m_selectionProgress; }
+    void setSelectionProgress(qreal value);
+    qreal deselectionProgress() const { return m_deselectionProgress; }
+    void setDeselectionProgress(qreal value);
 
     using visibilityFunction = std::function<bool(const QString&)>;
     void setSourceOfGroupCollapseStatus(visibilityFunction f) { m_fVisibility = f; }
@@ -103,6 +122,7 @@ class InstanceView : public QAbstractItemView {
     void groupStateChanged(QString group, bool collapsed);
 
    protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     bool isIndexHidden(const QModelIndex& index) const override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -123,6 +143,21 @@ class InstanceView : public QAbstractItemView {
    private:
     friend struct VisualGroup;
     QList<VisualGroup*> m_groups;
+
+    // AeroMC: smooth hover and selection animations
+    QPersistentModelIndex m_hoveredIndex;
+    QPersistentModelIndex m_previousHoveredIndex;
+    QPersistentModelIndex m_selectingIndex;
+    QPersistentModelIndex m_deselectingIndex;
+    qreal m_hoverProgress = 0.0;
+    qreal m_previousHoverProgress = 0.0;
+    qreal m_selectionProgress = 0.0;
+    qreal m_deselectionProgress = 0.0;
+    QPropertyAnimation* m_hoverAnimation = nullptr;
+    QPropertyAnimation* m_previousHoverAnimation = nullptr;
+    QPropertyAnimation* m_selectionAnimation = nullptr;
+    QPropertyAnimation* m_deselectionAnimation = nullptr;
+    bool m_animationsPaused = false;
 
     visibilityFunction m_fVisibility;
 
@@ -149,6 +184,9 @@ class InstanceView : public QAbstractItemView {
     VisualGroup* m_pressedCategory;
     QItemSelectionModel::SelectionFlag m_ctrlDragSelectionFlag;
     QPoint m_lastDragPosition;
+
+    void setHoveredIndex(const QModelIndex& index);
+    void handleSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected);
 
     VisualGroup* category(const QModelIndex& index) const;
     VisualGroup* category(const QString& cat) const;

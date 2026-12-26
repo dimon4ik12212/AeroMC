@@ -31,6 +31,7 @@
 #include "ui/themes/AeroMCAmethystTheme.h"
 #include "ui/themes/AeroMCCrimsonTheme.h"
 #include "ui/themes/AeroMCOLEDTheme.h"
+#include "ui/themes/AeroMCBreezeTheme.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
@@ -154,6 +155,7 @@ void ThemeManager::initializeWidgets()
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCAmethystTheme>());
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCCrimsonTheme>());
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCOLEDTheme>());
+    themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<AeroMCBreezeTheme>());
     auto darkThemeId = addTheme(std::make_unique<DarkTheme>());
     themeDebugLog() << "Loading Built-in Theme:" << darkThemeId;
     themeDebugLog() << "Loading Built-in Theme:" << addTheme(std::make_unique<BrightTheme>());

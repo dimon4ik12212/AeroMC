@@ -45,6 +45,7 @@
 #include <QTextEdit>
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "InstanceView.h"
 
 // Origin: Qt
 static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& height, qreal& widthUsed)
@@ -69,16 +70,48 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
+namespace {
+QColor blendColors(const QColor& from, const QColor& to, qreal amount)
 {
-    if ((option.state & QStyle::State_Selected))
-        painter->fillRect(rect, option.palette.brush(QPalette::Highlight));
-    else {
-        QColor backgroundColor = option.palette.color(QPalette::Window);
-        backgroundColor.setAlpha(160);
-        painter->fillRect(rect, QBrush(backgroundColor));
-    }
+    amount = qBound<qreal>(0.0, amount, 1.0);
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * amount,
+                            from.greenF() + (to.greenF() - from.greenF()) * amount,
+                            from.blueF() + (to.blueF() - from.blueF()) * amount,
+                            from.alphaF() + (to.alphaF() - from.alphaF()) * amount);
 }
+
+// AeroMC: rounded instance card with soft animated hover/selection highlight
+void drawItemCard(QPainter* painter,
+                  const QStyleOptionViewItem& option,
+                  const QRect& rect,
+                  qreal hoverAmount,
+                  qreal selectionAmount)
+{
+    QColor cardColor = option.palette.color(QPalette::Button);
+    if (!cardColor.isValid()) {
+        cardColor = option.palette.color(QPalette::Base);
+    }
+    QColor accentColor = option.palette.color(QPalette::Highlight);
+    QColor textColor = option.palette.color(QPalette::Text);
+    cardColor.setAlpha(232);
+
+    QColor baseBorder = textColor;
+    baseBorder.setAlpha(36);
+
+    const qreal fillAmount =
+        qBound<qreal>(0.0, 0.10 * hoverAmount + 0.22 * selectionAmount + 0.04 * hoverAmount * selectionAmount, 1.0);
+    const QColor fill = blendColors(cardColor, accentColor, fillAmount);
+    const QColor border = blendColors(baseBorder, accentColor, qMax(hoverAmount * 0.6, selectionAmount));
+    const qreal borderWidth = 1.0 + 0.4 * selectionAmount;
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(QPen(border, borderWidth));
+    painter->setBrush(fill);
+    painter->drawRoundedRect(QRectF(rect).adjusted(1.0, 1.0, -1.0, -1.0), 8.0, 8.0);
+    painter->restore();
+}
+}  // namespace
 
 void drawBadges(QPainter* painter, const QStyleOptionViewItem& option, BaseInstance* instance, QIcon::Mode mode, QIcon::State state)
 {
@@ -148,20 +181,22 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     QRect iconbox = opt.rect;
     const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, 0, opt.widget) + 1;
     QRect textRect = opt.rect;
-    QRect textHighlightRect = textRect;
     // clip the decoration on top, remove width padding
     textRect.adjust(textMargin, iconSize + textMargin + 5, -textMargin, 0);
 
-    textHighlightRect.adjust(0, iconSize + 5, 0, 0);
-
-    // draw background
-    drawSelectionRect(painter, opt, textHighlightRect);
+    // AeroMC: draw the rounded card with animated hover/selection highlight
+    const auto* instanceView = qobject_cast<const InstanceView*>(opt.widget);
+    const qreal hoverAmount = instanceView != nullptr ? instanceView->hoverAmountForRow(index.row()) : 0.0;
+    const qreal selectionAmount = instanceView != nullptr
+                                      ? instanceView->selectionAmountForRow(index.row())
+                                      : ((opt.state & QStyle::State_Selected) ? 1.0 : 0.0);
+    drawItemCard(painter, opt, opt.rect, hoverAmount, selectionAmount);
 
     // icon mode and state, also used for badges
     QIcon::Mode mode = QIcon::Normal;
     if (!(opt.state & QStyle::State_Enabled))
         mode = QIcon::Disabled;
-    else if (opt.state & QStyle::State_Selected)
+    else if (selectionAmount > 0.5)
         mode = QIcon::Selected;
     QIcon::State state = opt.state & QStyle::State_Open ? QIcon::On : QIcon::Off;
 
@@ -174,11 +209,10 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     QPalette::ColorGroup cg = opt.state & QStyle::State_Enabled ? QPalette::Normal : QPalette::Disabled;
     if (cg == QPalette::Normal && !(opt.state & QStyle::State_Active))
         cg = QPalette::Inactive;
-    if (opt.state & QStyle::State_Selected) {
-        painter->setPen(opt.palette.color(cg, QPalette::HighlightedText));
-    } else {
-        painter->setPen(opt.palette.color(cg, QPalette::Text));
-    }
+    const QColor baseText = opt.palette.color(cg, QPalette::Text);
+    const QColor accentText = opt.palette.color(cg, QPalette::Highlight);
+    // AeroMC: a soft accent tint keeps selected labels readable on both dark and light themes
+    painter->setPen(blendColors(baseText, accentText, 0.45 * selectionAmount));
 
     // draw the text
     QTextOption textOption;
