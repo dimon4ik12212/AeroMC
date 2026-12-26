@@ -53,6 +53,7 @@
 #include <QUrlQuery>
 #include <QVariant>
 
+#include <QAbstractScrollArea>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -458,6 +459,17 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         qApp->installEventFilter(this);
     }
 
+    // AeroMC: compact main toolbar with a 3px accent marker before the Add Instance action
+    {
+        auto* accent = new QFrame(ui->mainToolBar);
+        accent->setObjectName(QStringLiteral("aeroMainToolBarAccent"));
+        accent->setFrameShape(QFrame::NoFrame);
+        accent->setFixedSize(3, 18);
+        accent->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        ui->mainToolBar->insertWidget(ui->actionAddInstance, accent);
+        ui->mainToolBar->setIconSize(QSize(16, 16));
+    }
+
     // instance toolbar stuff
     {
         // AeroMC: the instance panel lives on the left and is always locked in place
@@ -470,6 +482,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         // FIXME: why doesn't this work when done in the UI file?
         ui->instanceToolBar->setMinimumWidth(200);
+        // AeroMC: the left panel is a dense action list - never show scrollbars inside it
+        for (auto* area : ui->instanceToolBar->findChildren<QAbstractScrollArea*>()) {
+            area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            area->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        }
 
         // if you try to add a widget to a toolbar in a .ui file
         // qt designer will delete it when you save the file >:(
@@ -478,8 +495,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         infoWidget->setObjectName(QStringLiteral("instanceInfoWidget"));
         infoWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         auto* infoLayout = new QVBoxLayout(infoWidget);
-        infoLayout->setContentsMargins(8, 10, 8, 8);
-        infoLayout->setSpacing(6);
+        infoLayout->setContentsMargins(8, 6, 8, 4);
+        infoLayout->setSpacing(2);
         infoLayout->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
 
         m_changeIconButton = new QToolButton(infoWidget);
@@ -495,7 +512,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         m_nameLabel = new EditableLabel(infoWidget);
         m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
         m_nameLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        m_nameLabel->setText(tr("No Instance Selected"));
+        m_nameLabel->setText(tr("Unknown"));
         connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
             if (m_selectedInstance == nullptr) {
                 return;
@@ -516,8 +533,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         m_instanceInfoWidget = ui->instanceToolBar->insertWidgetBefore(ui->actionLaunchInstance, infoWidget);
         Q_ASSERT(m_instanceInfoWidget != nullptr);
-
-        m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
 
         // AeroMC: left-align all action buttons (icon + label) below the instance header
         const auto toolBarActions = ui->instanceToolBar->actions();
@@ -693,6 +708,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Create the instance list widget
     {
         view = new InstanceView(ui->centralWidget);
+        // AeroMC: keep the left panel clean - no scrollbars, wheel scrolling still works
+        view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
         view->setSelectionMode(QAbstractItemView::SingleSelection);
         // FIXME: leaks ListViewDelegate
@@ -724,6 +742,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         // set the cat action priority here so you can still see the action in qt designer
         ui->actionCAT->setPriority(QAction::LowPriority);
         m_catSeparator = ui->mainToolBar->insertSeparator(ui->actionCAT);
+        if (auto* catButton = qobject_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionCAT)); catButton != nullptr) {
+            catButton->setObjectName(QStringLiteral("aeroCatButton"));
+        }
         updateCatState();
         connect(ui->actionCAT, &QAction::toggled, this, &MainWindow::onCatToggled);
         connect(APPLICATION, &Application::currentCatChanged, this, &MainWindow::onCatChanged);
@@ -839,7 +860,7 @@ void MainWindow::retranslateUi()
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
     } else {
         m_statusLeft->setText(tr("No instance selected"));
-        m_nameLabel->setText(tr("No Instance Selected"));
+        m_nameLabel->setText(tr("Unknown"));
     }
 
     ui->retranslateUi(this);
@@ -2553,7 +2574,7 @@ void MainWindow::selectionBad()
     ui->instanceToolBar->setEnabled(false);
     setInstanceActionsEnabled(false);
     updateLaunchButton();
-    m_nameLabel->setText(tr("No Instance Selected"));
+    m_nameLabel->setText(tr("Unknown"));
     updateInstanceToolIcon("default");
 
     // ...and then see if we can enable the previously selected instance
@@ -2626,16 +2647,11 @@ void MainWindow::refreshCurrentInstance()
 
 void MainWindow::updateInstanceToolBarOrientation(Qt::Orientation orientation)
 {
+    // AeroMC: the instance panel is always a locked vertical list; rename and icon change live in the
+    // header (name label + 96x96 icon button) instead of extra rows in the dense action list.
     ui->instanceToolBar->removeAction(ui->actionRenameInstance);
     ui->instanceToolBar->removeAction(ui->actionChangeInstIcon);
-
-    if (orientation == Qt::Vertical) {
-        m_instanceInfoWidget->setVisible(true);
-    } else {
-        m_instanceInfoWidget->setVisible(false);
-        ui->instanceToolBar->insertActionBefore(m_instanceToolBarTopSeparator, ui->actionRenameInstance);
-        ui->instanceToolBar->insertActionBefore(m_instanceToolBarTopSeparator, ui->actionChangeInstIcon);
-    }
+    m_instanceInfoWidget->setVisible(orientation == Qt::Vertical);
     // HACK: sync size (no, I don't know why this works)
     ui->instanceToolBar->resize(0, 0);
 }

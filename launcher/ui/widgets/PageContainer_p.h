@@ -16,21 +16,98 @@
 #pragma once
 
 #include <QEvent>
+#include <QFontMetrics>
+#include <QIcon>
 #include <QListView>
+#include <QPainter>
 #include <QScrollBar>
+#include <QStyle>
 #include <QStyledItemDelegate>
+#include <QStyleOptionViewItem>
 
 class BasePage;
 const int pageIconSize = 24;
 
+namespace AeroMC {
+inline QColor blendPageColors(const QColor& from, const QColor& to, qreal amount)
+{
+    amount = qBound<qreal>(0.0, amount, 1.0);
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * amount,
+                            from.greenF() + (to.greenF() - from.greenF()) * amount,
+                            from.blueF() + (to.blueF() - from.blueF()) * amount,
+                            from.alphaF() + (to.alphaF() - from.alphaF()) * amount);
+}
+}  // namespace AeroMC
+
 class PageViewDelegate : public QStyledItemDelegate {
    public:
-    PageViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
-    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+    explicit PageViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         QSize size = QStyledItemDelegate::sizeHint(option, index);
-        size.setHeight(qMax(size.height(), 32));
+        size.setHeight(qMax(size.height(), 40));
         return size;
+    }
+
+    // AeroMC: rounded Breeze-style section card with a soft highlight and a left accent stripe when selected
+    void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+
+        const bool enabled = option.state & QStyle::State_Enabled;
+        const bool selected = option.state & QStyle::State_Selected;
+        const bool hovered = option.state & QStyle::State_MouseOver;
+
+        const QPalette& palette = option.palette;
+        const QColor accent = palette.color(QPalette::Highlight);
+        const QColor card = palette.color(QPalette::Button);
+        QColor textColor = palette.color(enabled ? QPalette::Normal : QPalette::Disabled, QPalette::Text);
+
+        const QRectF cardRect = QRectF(option.rect).adjusted(2.0, 2.0, -2.0, -2.0);
+        const QRectF iconRect(cardRect.left() + 14.0, cardRect.center().y() - 10.0, 20.0, 20.0);
+        const QRectF textRect(iconRect.right() + 8.0, cardRect.top(), qMax(0.0, cardRect.right() - iconRect.right() - 16.0),
+                              cardRect.height());
+
+        painter->setPen(Qt::NoPen);
+        if (selected) {
+            painter->setBrush(AeroMC::blendPageColors(card, accent, 0.14));
+            painter->drawRoundedRect(cardRect, 8.0, 8.0);
+
+            QColor outline = AeroMC::blendPageColors(card, accent, 0.35);
+            outline.setAlphaF(0.75);
+            painter->setPen(QPen(outline, 1.0));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawRoundedRect(cardRect.adjusted(0.5, 0.5, -0.5, -0.5), 8.0, 8.0);
+
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(accent);
+            const QRectF stripeRect(cardRect.left() + 4.0, cardRect.top() + 7.0, 3.0, qMax(0.0, cardRect.height() - 14.0));
+            painter->drawRoundedRect(stripeRect, 1.5, 1.5);
+        } else if (hovered && enabled) {
+            painter->setBrush(AeroMC::blendPageColors(card, accent, 0.07));
+            painter->drawRoundedRect(cardRect, 8.0, 8.0);
+        }
+
+        const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
+        if (!icon.isNull()) {
+            icon.paint(painter, iconRect.toRect(), Qt::AlignCenter, enabled ? QIcon::Normal : QIcon::Disabled, QIcon::Off);
+        }
+
+        QFont font = option.font;
+        font.setBold(selected);
+        painter->setFont(font);
+        if (selected) {
+            textColor = AeroMC::blendPageColors(textColor, accent, 0.25);
+        }
+        painter->setPen(textColor);
+
+        const QString text = index.data(Qt::DisplayRole).toString();
+        const QFontMetrics metrics(font);
+        const QString elided = metrics.elidedText(text, Qt::ElideRight, static_cast<int>(textRect.width()));
+        painter->drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, elided);
+
+        painter->restore();
     }
 };
 
@@ -89,6 +166,8 @@ class PageView : public QListView {
         setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Expanding);
         setItemDelegate(new PageViewDelegate(this));
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setMouseTracking(true);
+        viewport()->setAttribute(Qt::WA_Hover, true);
     }
 
     virtual QSize sizeHint() const

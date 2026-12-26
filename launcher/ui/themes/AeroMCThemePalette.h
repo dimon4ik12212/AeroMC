@@ -18,7 +18,8 @@
 
 #include <QString>
 
-// Palette struct for all AeroMC variants (Dark, Emerald, Amethyst, Crimson, OLED, Breeze)
+// Palette struct for all AeroMC variants (Dark, Emerald, Amethyst, Crimson, OLED, Breeze light and
+// the dark Breeze variants: OLED, Emerald, Amethyst)
 struct AeroMCThemePalette {
     const char* background;
     const char* card;
@@ -35,6 +36,11 @@ struct AeroMCThemePalette {
     const char* onAccent = "#05121b";      // text drawn on top of the accent color
     const char* borderHover = "#33445a";   // hovered input border
     const char* radius = "10px";           // cards, tabs and lists corner radius
+    // Optional QSS-only overrides; used for translucent surfaces (e.g. Breeze OLED cards).
+    const char* qssCard = nullptr;
+    const char* qssCardAlt = nullptr;
+    const char* qssBorder = nullptr;
+    const char* qssInput = nullptr;
 };
 
 // Builds the QSS stylesheet for any AeroMC variant using the shared token template
@@ -132,6 +138,12 @@ QPushButton#primaryButton:pressed {
     background-color: @ACCENT_PRESSED@;
     border-color: @ACCENT_PRESSED@;
 }
+/* AeroMC: consistent 8px dialog buttons */
+QDialogButtonBox QPushButton {
+    min-width: 80px;
+    padding: 6px 16px;
+    border-radius: 8px;
+}
 
 QToolButton {
     background-color: transparent;
@@ -152,10 +164,24 @@ QToolButton:checked {
     color: @DETAIL@;
 }
 
-/* AeroMC: instance toolbar (left panel) - left-aligned buttons, labels clipped at the bottom */
+/* AeroMC: instance toolbar (left panel) - dense left-aligned action list, no separators or scrollbars */
+QToolBar#instanceToolBar {
+    background-color: @BG@;
+    border: none;
+    spacing: 2px;
+    padding: 0px 8px 8px 8px;
+}
+QToolBar#instanceToolBar::separator {
+    height: 0px;
+    background: transparent;
+    margin: 0px;
+}
+#instanceInfoWidget {
+    background-color: transparent;
+}
 #instanceToolBar QToolButton {
-    padding: 4px 8px;
-    min-height: 28px;
+    padding: 4px 10px;
+    min-height: 0px;
     text-align: left;
 }
 /* AeroMC: the sidebar buttons paint their own animated highlight in WideBar */
@@ -178,8 +204,9 @@ QToolButton:checked {
 
 /* AeroMC: instance name field (left panel) - centered, keeps the text from clipping at the bottom */
 #nameLabel QTextEdit {
-    padding: 2px 4px;
-    min-height: 24px;
+    padding: 4px 6px;
+    min-height: 22px;
+    border-radius: 8px;
 }
 
 /* --- Text inputs --- */
@@ -466,6 +493,37 @@ QToolBar {
     spacing: 6px;
 }
 
+/* AeroMC: compact main toolbar with a 3px accent marker before Add Instance */
+QToolBar#mainToolBar {
+    background-color: @BG@;
+    border: none;
+    spacing: 4px;
+    padding: 2px 6px;
+}
+QFrame#aeroMainToolBarAccent {
+    background-color: @ACCENT@;
+    border: none;
+    border-radius: 1px;
+}
+QToolBar#mainToolBar QToolButton {
+    padding: 4px 8px;
+    min-height: 0px;
+}
+QToolBar#mainToolBar QToolButton#aeroCatButton {
+    background-color: transparent;
+    border: 1px solid @BORDER@;
+    border-radius: 6px;
+}
+QToolBar#mainToolBar QToolButton#aeroCatButton:hover {
+    background-color: @CARD@;
+    border-color: @ACCENT@;
+}
+QToolBar#mainToolBar QToolButton#aeroCatButton:checked {
+    background-color: @CARD@;
+    border-color: @DETAIL@;
+    color: @DETAIL@;
+}
+
 /* AeroMC: compact status strip directly below the main toolbar */
 QToolBar#aeroStatusStripBar {
     background-color: @BG@;
@@ -490,6 +548,121 @@ QLabel#aeroStatusInfoLabel {
     font-weight: 600;
     padding: 3px 10px 3px 8px;
 }
+/* AeroMC: paged settings dialogs (PageDialog / PageContainer) in Breeze style */
+QDialog#aeroPageDialog {
+    background-color: @BG@;
+}
+QWidget#aeroPageContainer {
+    background-color: transparent;
+}
+QLabel#aeroPageHeader {
+    background-color: transparent;
+    color: @TEXT@;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 4px 2px 6px 2px;
+}
+QListView#aeroPageList {
+    background-color: @CARD@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    padding: 6px;
+    outline: none;
+}
+QWidget#aeroPageContainer QScrollArea,
+QWidget#aeroPageContainer QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+    border: none;
+}
+QWidget#aeroPageContainer QGroupBox {
+    background-color: @CARD@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    margin-top: 16px;
+    padding: 12px 12px 12px 12px;
+}
+QWidget#aeroPageContainer QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 14px;
+    padding: 0px 6px;
+    color: @TEXT_DIM@;
+    font-weight: 600;
+}
+QWidget#aeroPageContainer QLineEdit,
+QWidget#aeroPageContainer QSpinBox,
+QWidget#aeroPageContainer QDoubleSpinBox,
+QWidget#aeroPageContainer QComboBox {
+    background-color: @INPUT@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    padding: 5px 10px;
+    min-height: 20px;
+}
+QWidget#aeroPageContainer QComboBox {
+    padding-right: 26px;
+}
+QWidget#aeroPageContainer QPlainTextEdit,
+QWidget#aeroPageContainer QTextEdit {
+    background-color: @INPUT@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+QWidget#aeroPageContainer QLineEdit:hover,
+QWidget#aeroPageContainer QSpinBox:hover,
+QWidget#aeroPageContainer QDoubleSpinBox:hover,
+QWidget#aeroPageContainer QComboBox:hover,
+QWidget#aeroPageContainer QPlainTextEdit:hover,
+QWidget#aeroPageContainer QTextEdit:hover {
+    border-color: @BORDER_HOVER@;
+}
+QWidget#aeroPageContainer QLineEdit:focus,
+QWidget#aeroPageContainer QSpinBox:focus,
+QWidget#aeroPageContainer QDoubleSpinBox:focus,
+QWidget#aeroPageContainer QComboBox:focus,
+QWidget#aeroPageContainer QPlainTextEdit:focus,
+QWidget#aeroPageContainer QTextEdit:focus {
+    border-color: @ACCENT@;
+}
+QWidget#aeroPageContainer QCheckBox,
+QWidget#aeroPageContainer QRadioButton {
+    spacing: 8px;
+    background-color: transparent;
+}
+QWidget#aeroPageContainer QCheckBox::indicator,
+QWidget#aeroPageContainer QRadioButton::indicator {
+    width: 18px;
+    height: 18px;
+}
+QWidget#aeroPageContainer QCheckBox::indicator {
+    background-color: @INPUT@;
+    border: 1px solid @BORDER@;
+    border-radius: 5px;
+}
+QWidget#aeroPageContainer QCheckBox::indicator:hover {
+    border-color: @ACCENT@;
+}
+QWidget#aeroPageContainer QCheckBox::indicator:checked {
+    background-color: @ACCENT@;
+    border-color: @ACCENT@;
+}
+QWidget#aeroPageContainer QRadioButton::indicator {
+    background-color: @INPUT@;
+    border: 1px solid @BORDER@;
+    border-radius: 9px;
+}
+QWidget#aeroPageContainer QRadioButton::indicator:hover {
+    border-color: @ACCENT@;
+}
+QWidget#aeroPageContainer QRadioButton::indicator:checked {
+    background-color: @ACCENT@;
+    border-color: @ACCENT@;
+}
+QWidget#aeroPageContainer QPushButton {
+    border-radius: 8px;
+    padding: 6px 14px;
+    min-height: 20px;
+}
 QScrollBarCorner {
     background: none;
 }
@@ -500,17 +673,21 @@ QSizeGrip {
 
     const char* detail = palette.detail != nullptr ? palette.detail : palette.accent;
     const char* radius = palette.radius != nullptr ? palette.radius : "10px";
+    const char* card = palette.qssCard != nullptr ? palette.qssCard : palette.card;
+    const char* cardAlt = palette.qssCardAlt != nullptr ? palette.qssCardAlt : palette.cardAlt;
+    const char* border = palette.qssBorder != nullptr ? palette.qssBorder : palette.border;
+    const char* input = palette.qssInput != nullptr ? palette.qssInput : palette.input;
 
     qss.replace("@BG@", palette.background);
-    qss.replace("@CARD@", palette.card);
-    qss.replace("@CARD_ALT@", palette.cardAlt);
+    qss.replace("@CARD@", card);
+    qss.replace("@CARD_ALT@", cardAlt);
     qss.replace("@BORDER_HOVER@", palette.borderHover);
-    qss.replace("@BORDER@", palette.border);
+    qss.replace("@BORDER@", border);
     qss.replace("@ACCENT_HOVER@", palette.accentHover);
     qss.replace("@ACCENT_PRESSED@", palette.accentPressed);
     qss.replace("@ACCENT@", palette.accent);
     qss.replace("@ON_ACCENT@", palette.onAccent);
-    qss.replace("@INPUT@", palette.input);
+    qss.replace("@INPUT@", input);
     qss.replace("@DETAIL@", detail);
     qss.replace("@RADIUS@", radius);
     qss.replace("@TEXT_DIM@", palette.textDim);

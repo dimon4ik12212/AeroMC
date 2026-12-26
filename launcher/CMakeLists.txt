@@ -865,6 +865,12 @@ SET(LAUNCHER_SOURCES
     ui/themes/AeroMCOLEDTheme.h
     ui/themes/AeroMCBreezeTheme.cpp
     ui/themes/AeroMCBreezeTheme.h
+    ui/themes/AeroMCBreezeOLEDTheme.cpp
+    ui/themes/AeroMCBreezeOLEDTheme.h
+    ui/themes/AeroMCBreezeEmeraldTheme.cpp
+    ui/themes/AeroMCBreezeEmeraldTheme.h
+    ui/themes/AeroMCBreezeAmethystTheme.cpp
+    ui/themes/AeroMCBreezeAmethystTheme.h
     ui/themes/FusionTheme.cpp
     ui/themes/FusionTheme.h
     ui/themes/BrightTheme.cpp

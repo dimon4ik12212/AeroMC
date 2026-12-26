@@ -54,7 +54,6 @@
    <addaction name="actionFoldersButton"/>
    <addaction name="actionSettings"/>
    <addaction name="actionHelpButton"/>
-   <addaction name="actionCheckUpdate"/>
    <addaction name="actionCAT"/>
    <addaction name="actionAccountsButton"/>
   </widget>
@@ -115,7 +114,6 @@
    </attribute>
    <addaction name="actionLaunchInstance"/>
    <addaction name="actionKillInstance"/>
-   <addaction name="separator"/>
    <addaction name="actionEditInstance"/>
    <addaction name="actionScreenshots"/>
    <addaction name="actionChangeInstGroup"/>

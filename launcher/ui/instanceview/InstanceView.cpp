@@ -61,8 +61,9 @@
 
 InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
 {
+    // AeroMC: the left panel stays clean without scrollbars (mouse wheel scrolling still works)
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setAcceptDrops(true);
     setAutoScroll(true);
     setPaintCat(APPLICATION->settings()->get("TheCat").toBool());

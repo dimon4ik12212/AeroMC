@@ -156,9 +156,19 @@ void PageContainer::refreshContainer()
 
 void PageContainer::createUI()
 {
+    // AeroMC: Breeze-styled settings shell (left section list + right page area)
+    setObjectName(QStringLiteral("aeroPageContainer"));
+    setAttribute(Qt::WA_StyledBackground, true);
+
     m_pageStack = new QStackedLayout;
     m_pageList = new PageView;
+    m_pageList->setObjectName(QStringLiteral("aeroPageList"));
+    m_pageList->setFrameShape(QFrame::NoFrame);
+    m_pageList->setMinimumWidth(190);
+    m_pageList->setMaximumWidth(240);
+    m_pageList->setUniformItemSizes(true);
     m_header = new QLabel();
+    m_header->setObjectName(QStringLiteral("aeroPageHeader"));
 
     QFont headerLabelFont = m_header->font();
     headerLabelFont.setBold(true);
@@ -170,7 +180,7 @@ void PageContainer::createUI()
 
     auto* headerHLayout = new QHBoxLayout;
     headerHLayout->addWidget(m_header);
-    headerHLayout->setContentsMargins(0, 6, 0, 0);
+    headerHLayout->setContentsMargins(4, 6, 0, 4);
 
     m_pageStack->setContentsMargins(0, 0, 0, 0);
     m_pageStack->addWidget(new QWidget(this));
@@ -180,7 +190,9 @@ void PageContainer::createUI()
     m_layout->addWidget(m_pageList, 0, 0, 3, 1);
     m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
     m_layout->setColumnStretch(1, 4);
-    m_layout->setContentsMargins(0, 0, 0, 0);
+    m_layout->setHorizontalSpacing(12);
+    m_layout->setVerticalSpacing(6);
+    m_layout->setContentsMargins(12, 8, 12, 10);
     setLayout(m_layout);
 }
 
